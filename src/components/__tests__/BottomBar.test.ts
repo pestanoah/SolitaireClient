@@ -143,4 +143,22 @@ describe('BottomBar Component', () => {
       expect(btn.props.disabled).toBe(true);
     });
   });
+
+  describe('Safe Area Bottom Inset', () => {
+    it('applies env(safe-area-inset-bottom) bottom padding on web', () => {
+      const tree = renderBar({ ...baseProps, bottomInset: 34 });
+      const styleArray = Array.isArray(tree.props.style) ? tree.props.style : [tree.props.style];
+      const dynamicStyle = styleArray[styleArray.length - 1];
+      expect(dynamicStyle).toBeDefined();
+      expect(dynamicStyle.paddingBottom).toBe('max(6px, env(safe-area-inset-bottom, 34px))');
+    });
+
+    it('defaults bottomInset fallback to 0px when omitted on web', () => {
+      const tree = renderBar({ ...baseProps });
+      const styleArray = Array.isArray(tree.props.style) ? tree.props.style : [tree.props.style];
+      const dynamicStyle = styleArray[styleArray.length - 1];
+      expect(dynamicStyle).toBeDefined();
+      expect(dynamicStyle.paddingBottom).toBe('max(6px, env(safe-area-inset-bottom, 0px))');
+    });
+  });
 });

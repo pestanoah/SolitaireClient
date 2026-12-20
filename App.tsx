@@ -4,6 +4,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GameScreen } from './src/screens/GameScreen';
 import { colors } from './src/theme';
+import { isStandaloneWebApp } from './src/utils/webChrome';
 
 export default function App() {
   useEffect(() => {
@@ -12,8 +13,12 @@ export default function App() {
       document.body.style.overscrollBehavior = 'none';
       document.documentElement.style.overflow = 'hidden';
       document.body.style.overflow = 'hidden';
-      document.documentElement.style.height = '100%';
-      document.body.style.height = '100%';
+
+      if (isStandaloneWebApp()) {
+        document.documentElement.classList.add('pwa-standalone');
+        document.documentElement.style.height = '100vh';
+        document.body.style.height = '100vh';
+      }
     }
   }, []);
 
@@ -31,7 +36,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     height: '100%',
-    backgroundColor: colors.felt.background,
+    backgroundColor: Platform.OS === 'web' ? 'transparent' : colors.felt.background,
     overflow: 'hidden',
     overscrollBehavior: 'none',
   } as any,
