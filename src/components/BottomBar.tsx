@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, spacing, borderRadius, fontSize, fontWeight, useGameTheme } from '../theme';
 
 export interface BottomBarProps {
@@ -8,6 +8,7 @@ export interface BottomBarProps {
   canCheckWinnable?: boolean;
   isCheckingWinnable?: boolean;
   canGiveUp?: boolean;
+  bottomInset?: number;
   onUndo: () => void;
   onHint?: () => void;
   onCheckWinnable?: () => void;
@@ -20,17 +21,27 @@ export const BottomBar: React.FC<BottomBarProps> = ({
   canCheckWinnable = true,
   isCheckingWinnable = false,
   canGiveUp = false,
+  bottomInset,
   onUndo,
   onHint,
   onCheckWinnable,
   onGiveUp,
 }) => {
   const { felt } = useGameTheme();
+  const safePaddingBottom: number | string =
+    Platform.OS === 'web'
+      ? `max(${spacing.sm}px, env(safe-area-inset-bottom, ${bottomInset ?? 0}px))`
+      : Math.max(spacing.sm, bottomInset ?? 0);
+
   return (
     <View
       style={[
         styles.bottomBar,
-        { backgroundColor: felt.background, borderTopColor: felt.border },
+        {
+          backgroundColor: felt.background,
+          borderTopColor: felt.border,
+          paddingBottom: safePaddingBottom,
+        } as any,
       ]}
     >
       <Pressable
@@ -117,7 +128,8 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.felt.border,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.sm,
     gap: spacing.sm,
     minHeight: 52,
   },

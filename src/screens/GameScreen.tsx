@@ -108,6 +108,7 @@ import {
   setSoundEnabled,
 } from '../utils/sound';
 import { cleanUrlParams, parseSeedFromUrl, shareGameDeck, ShareGameStats } from '../utils/share';
+import { syncWebThemeChrome } from '../utils/webChrome';
 
 interface AnimatingCardData {
   cards: Card[];
@@ -327,6 +328,12 @@ export const GameScreen: React.FC = () => {
   const [lastWinPoints, setLastWinPoints] = useState<WinPointsBreakdown | null>(null);
 
   const resolvedTheme = useMemo(() => resolveEquippedThemes(rewardsState), [rewardsState]);
+
+  // Keep web/PWA document chrome (html, body, theme-color, iOS status bar anchor)
+  // in sync with the active felt background so safe areas and overscroll match.
+  useEffect(() => {
+    syncWebThemeChrome(resolvedTheme.felt.background);
+  }, [resolvedTheme.felt.background]);
 
   const dailyStreakInfo = useMemo(
     () => calculateDailyStreak(dailyHistory),
@@ -2407,7 +2414,7 @@ export const GameScreen: React.FC = () => {
     <GameThemeProvider value={resolvedTheme}>
       <SafeAreaView
         style={[styles.safeArea, { backgroundColor: resolvedTheme.felt.background }]}
-        edges={['bottom', 'left', 'right']}
+        edges={isLandscape ? ['bottom', 'left', 'right'] : ['left', 'right']}
       >
         <GameHeader
           topInset={insets.top}
@@ -2804,6 +2811,7 @@ export const GameScreen: React.FC = () => {
       {/* Mobile Portrait Bottom Action Bar */}
       {!isLandscape && (
         <BottomBar
+          bottomInset={insets.bottom}
           canUndo={gameState.history.length > 0 && !isDealing}
           canHint={gameState.status === 'playing' && !isDealing && !isCheckingHint}
           canCheckWinnable={gameState.status === 'playing' && !isDealing && !isCheckingWinnable}

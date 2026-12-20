@@ -26,16 +26,46 @@
 
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
     <style id="expo-reset">
-      /* These styles make the body full-height */
+      /* These styles make the document and body full-height */
       html,
       body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
         height: 100%;
-      }
-      /* These styles disable body scrolling if you are using <ScrollView> */
-      body {
+        height: 100dvh;
+        overscroll-behavior: none;
+        /* Disable body scrolling if you are using <ScrollView> */
         overflow: hidden;
         /* Match the felt so standalone launch / overscroll never flashes white. */
         background-color: #064e3b;
+      }
+      /*
+        In iOS standalone PWAs with viewport-fit=cover, `100%` and `100dvh` stop
+        short of the physical bottom edge of the screen, leaving an empty strip
+        below the bottom action bar and below fixed modal overlays. In standalone
+        or fullscreen mode there is no collapsible browser toolbar, so `100vh`
+        spans the full physical screen edge-to-edge.
+      */
+      @media (display-mode: standalone), (display-mode: fullscreen) {
+        html,
+        body {
+          height: 100vh;
+          min-height: 100vh;
+        }
+        [aria-modal="true"],
+        body > div > div:has([aria-modal="true"]) {
+          min-height: 100vh;
+        }
+      }
+      html.pwa-standalone,
+      html.pwa-standalone body {
+        height: 100vh;
+        min-height: 100vh;
+      }
+      html.pwa-standalone [aria-modal="true"],
+      html.pwa-standalone body > div > div:has([aria-modal="true"]) {
+        min-height: 100vh;
       }
       /*
         Fixed element for iOS WebKit standalone status bar color sampler (WebKit LocalFrameView::fixedContainerEdges).
@@ -62,6 +92,7 @@
       /* These styles make the root element full-height */
       #root {
         display: flex;
+        width: 100%;
         height: 100%;
         flex: 1;
       }
@@ -80,6 +111,19 @@
               console.warn('Service worker registration failed:', error);
             });
         });
+      }
+
+      /* Apply pwa-standalone class before first paint when launched from Home Screen
+         (covers iOS navigator.standalone in addition to CSS display-mode media queries). */
+      if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+        var isStandaloneMode =
+          (window.navigator && window.navigator.standalone === true) ||
+          (window.matchMedia &&
+            (window.matchMedia('(display-mode: standalone)').matches ||
+              window.matchMedia('(display-mode: fullscreen)').matches));
+        if (isStandaloneMode && document.documentElement) {
+          document.documentElement.classList.add('pwa-standalone');
+        }
       }
 
       /* Force iOS WebKit compositor layer refresh on standalone launch so that
