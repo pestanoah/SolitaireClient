@@ -250,5 +250,61 @@ describe('GameHeader Winnable Button', () => {
       expect(style.flexDirection).toBe('row');
       expect(style.paddingTop).toBe('calc(env(safe-area-inset-top, 20px) + 4px)');
     });
+
+    it('splits context badges into a secondary row on narrow portrait screens (< 540px) to prevent clipping', () => {
+      jest
+        .spyOn(RN, 'useWindowDimensions')
+        .mockReturnValue({ width: 430, height: 932, scale: 2, fontScale: 1 });
+
+      const tree = renderHeader({
+        ...baseProps,
+        isLandscape: false,
+        seed: '10576',
+        dailyStreak: 4,
+        points: 1250,
+        onOpenSeed: jest.fn(),
+        onOpenDailyChallenge: jest.fn(),
+        onOpenRewards: jest.fn(),
+      });
+
+      const rows = React.Children.toArray(tree.props.children).filter(Boolean);
+      expect(rows).toHaveLength(2);
+      // Top row has core system actions (Stats, Settings, New Game)
+      expect(findByAccessibilityLabel(rows[0], 'Deal new game')).not.toBeNull();
+      expect(findByAccessibilityLabel(rows[0], 'Open settings')).not.toBeNull();
+      expect(findByAccessibilityLabel(rows[0], 'View statistics')).not.toBeNull();
+      // Secondary row holds context badges (Seed, Daily, Rewards points)
+      expect(findByAccessibilityLabel(rows[1], 'Seed: 10576. Tap to manage seed.')).not.toBeNull();
+      expect(findByAccessibilityLabel(rows[1], 'Open daily challenges')).not.toBeNull();
+      expect(findByAccessibilityLabel(rows[1], 'Rewards shop: 1250 points')).not.toBeNull();
+    });
+
+    it('keeps all portrait controls on a single row on wide portrait screens (>= 540px)', () => {
+      jest
+        .spyOn(RN, 'useWindowDimensions')
+        .mockReturnValue({ width: 600, height: 900, scale: 2, fontScale: 1 });
+
+      const tree = renderHeader({
+        ...baseProps,
+        isLandscape: false,
+        seed: '10576',
+        dailyStreak: 4,
+        points: 1250,
+        onOpenSeed: jest.fn(),
+        onOpenDailyChallenge: jest.fn(),
+        onOpenRewards: jest.fn(),
+      });
+
+      const rows = React.Children.toArray(tree.props.children).filter(Boolean);
+      expect(rows).toHaveLength(1);
+      expect(findByAccessibilityLabel(rows[0], 'Deal new game')).not.toBeNull();
+      expect(findByAccessibilityLabel(rows[0], 'Seed: 10576. Tap to manage seed.')).not.toBeNull();
+      expect(findByAccessibilityLabel(rows[0], 'Rewards shop: 1250 points')).not.toBeNull();
+
+      // Restore default mock dimensions for any subsequent tests
+      jest
+        .spyOn(RN, 'useWindowDimensions')
+        .mockReturnValue({ width: 375, height: 667, scale: 2, fontScale: 1 });
+    });
   });
 });

@@ -674,7 +674,7 @@ export const GameScreen: React.FC = () => {
     maxColumnHeight,
   } = useMemo(() => {
     // Header, bottom bar & paddings based on orientation
-    const headerHeight = isLandscape ? 38 : 44;
+    const headerHeight = isLandscape ? 38 : windowWidth < 540 ? 78 : 44;
     const bottomBarHeight = isLandscape ? 0 : 52;
     const boardPaddingVertical = isLandscape ? 6 : spacing.xl;
     const tableauPaddingBottom = isLandscape ? 0 : spacing.bottomBarPadding;
