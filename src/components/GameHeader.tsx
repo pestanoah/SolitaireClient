@@ -294,8 +294,137 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
     );
   }
 
-  const showModeBadge = !seed && (!onOpenDailyChallenge || width >= 430);
+  const isCompactPortrait = width < 540;
+  const showModeBadge = !seed;
   const showDailyBtn = Boolean(onOpenDailyChallenge && (!seed || !isDateSeed(seed)));
+
+  const renderContextBadges = (compactRow: boolean) => (
+    <>
+      {seed && (onOpenDailyChallenge || onOpenSeed) && (
+        <Pressable
+          onPress={isDateSeed(seed) && onOpenDailyChallenge ? onOpenDailyChallenge : onOpenSeed}
+          style={({ pressed }) => [
+            styles.seedBadgePortrait,
+            compactRow && styles.badgeInlineCompact,
+            pressed && { opacity: 0.7 },
+          ]}
+          accessibilityLabel={
+            isDateSeed(seed)
+              ? `Daily challenge: #${seed}. Tap to view calendar.`
+              : `Seed: ${seed}. Tap to manage seed.`
+          }
+          accessibilityRole="button"
+        >
+          <Text style={[styles.seedBadgeLabelPortrait, { color: felt.accent }]}>
+            {isDateSeed(seed) ? 'DAILY' : 'SEED'}
+          </Text>
+          <Text style={styles.seedBadgeValuePortrait} numberOfLines={1}>
+            #{seed.length > 7 ? `${seed.slice(0, 6)}…` : seed}
+          </Text>
+        </Pressable>
+      )}
+
+      {showModeBadge && (
+        <Pressable
+          onPress={handleOpenSettings}
+          style={({ pressed }) => [
+            styles.modeBadgePortrait,
+            compactRow && styles.badgeInlineCompact,
+            pressed && { opacity: 0.7 },
+          ]}
+          accessibilityLabel={`Draw mode: Draw ${drawCount}. Tap to open settings.`}
+          accessibilityRole="button"
+        >
+          <Text style={[styles.modeLabelPortrait, { color: felt.accent }]}>MODE</Text>
+          <Text style={styles.modeValuePortrait}>Draw {drawCount}</Text>
+        </Pressable>
+      )}
+
+      {showDailyBtn && onOpenDailyChallenge && (
+        <Pressable
+          onPress={onOpenDailyChallenge}
+          style={({ pressed }) => [
+            styles.actionBtnPortrait,
+            compactRow && styles.subRowBtnCompact,
+            pressed && { opacity: 0.7 },
+          ]}
+          accessibilityLabel="Open daily challenges"
+          accessibilityRole="button"
+        >
+          <Text style={styles.actionBtnTextPortrait} numberOfLines={1}>
+            {dailyStreak && dailyStreak > 0 ? `Daily (${dailyStreak})` : 'Daily'}
+          </Text>
+        </Pressable>
+      )}
+    </>
+  );
+
+  const renderRewardsBadge = (compactRow: boolean) =>
+    onOpenRewards ? (
+      <Pressable
+        onPress={onOpenRewards}
+        style={({ pressed }) => [
+          styles.actionBtnPortrait,
+          styles.pointsBtnPortrait,
+          compactRow && styles.subRowBtnCompact,
+          compactRow && styles.pointsBtnRightAligned,
+          pressed && { opacity: 0.7 },
+        ]}
+        accessibilityLabel={`Rewards shop: ${points ?? 0} points`}
+        accessibilityRole="button"
+      >
+        <Text style={styles.pointsBtnTextPortrait} numberOfLines={1}>{`🪙 ${points ?? 0}`}</Text>
+      </Pressable>
+    ) : null;
+
+  const renderSystemButtons = () => (
+    <>
+      <Pressable
+        onPress={onOpenStats}
+        style={({ pressed }) => [styles.actionBtnPortrait, pressed && { opacity: 0.7 }]}
+        accessibilityLabel="View statistics"
+        accessibilityRole="button"
+      >
+        <Text style={styles.actionBtnTextPortrait} numberOfLines={1}>Stats</Text>
+      </Pressable>
+
+      <Pressable
+        onPress={handleOpenSettings}
+        style={({ pressed }) => [
+          styles.actionBtnPortrait,
+          styles.settingsBtnPortrait,
+          pressed && { opacity: 0.7 },
+        ]}
+        accessibilityLabel="Open settings"
+        accessibilityRole="button"
+      >
+        <Text style={styles.actionBtnTextPortrait}>⚙️</Text>
+      </Pressable>
+
+      <Pressable
+        onPress={onNewGame}
+        style={({ pressed }) => [
+          styles.actionBtnPortrait,
+          styles.newGameBtnPortrait,
+          { backgroundColor: felt.surface },
+          pressed && { opacity: 0.7 },
+        ]}
+        accessibilityLabel="Deal new game"
+        accessibilityRole="button"
+      >
+        <Text style={[styles.actionBtnTextPortrait, styles.newGameText]} numberOfLines={1}>
+          New Game
+        </Text>
+      </Pressable>
+    </>
+  );
+
+  const hasSubRowItems = Boolean(
+    (seed && (onOpenDailyChallenge || onOpenSeed)) ||
+      showModeBadge ||
+      (showDailyBtn && onOpenDailyChallenge) ||
+      onOpenRewards
+  );
 
   return (
     <View
@@ -308,7 +437,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
         } as any,
       ]}
     >
-      {/* Top Header Row (Single Compact Row in Portrait) */}
+      {/* Top Header Row: Metrics + Primary Controls (or all controls on wide portrait) */}
       <View style={styles.headerRowPortrait}>
         {/* Left: Metrics */}
         <View style={styles.metricsGroupPortrait}>
@@ -328,105 +457,21 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
           </View>
         </View>
 
-        {/* Right: Badges & System Actions */}
+        {/* Right: Primary Actions (plus badges inline when portrait width >= 540px) */}
         <View style={styles.navGroupPortrait}>
-          {seed && (onOpenDailyChallenge || onOpenSeed) && (
-            <Pressable
-              onPress={isDateSeed(seed) && onOpenDailyChallenge ? onOpenDailyChallenge : onOpenSeed}
-              style={({ pressed }) => [styles.seedBadgePortrait, pressed && { opacity: 0.7 }]}
-              accessibilityLabel={
-                isDateSeed(seed)
-                  ? `Daily challenge: #${seed}. Tap to view calendar.`
-                  : `Seed: ${seed}. Tap to manage seed.`
-              }
-              accessibilityRole="button"
-            >
-              <Text style={[styles.seedBadgeLabelPortrait, { color: felt.accent }]}>
-                {isDateSeed(seed) ? 'DAILY' : 'SEED'}
-              </Text>
-              <Text style={styles.seedBadgeValuePortrait} numberOfLines={1}>
-                #{seed.length > 7 ? `${seed.slice(0, 6)}…` : seed}
-              </Text>
-            </Pressable>
-          )}
-
-          {showModeBadge && (
-            <Pressable
-              onPress={handleOpenSettings}
-              style={({ pressed }) => [styles.modeBadgePortrait, pressed && { opacity: 0.7 }]}
-              accessibilityLabel={`Draw mode: Draw ${drawCount}. Tap to open settings.`}
-              accessibilityRole="button"
-            >
-              <Text style={[styles.modeLabelPortrait, { color: felt.accent }]}>MODE</Text>
-              <Text style={styles.modeValuePortrait}>Draw {drawCount}</Text>
-            </Pressable>
-          )}
-
-          {showDailyBtn && onOpenDailyChallenge && (
-            <Pressable
-              onPress={onOpenDailyChallenge}
-              style={({ pressed }) => [styles.actionBtnPortrait, pressed && { opacity: 0.7 }]}
-              accessibilityLabel="Open daily challenges"
-              accessibilityRole="button"
-            >
-              <Text style={styles.actionBtnTextPortrait}>
-                {dailyStreak && dailyStreak > 0 ? `Daily (${dailyStreak})` : 'Daily'}
-              </Text>
-            </Pressable>
-          )}
-
-          {onOpenRewards && (
-            <Pressable
-              onPress={onOpenRewards}
-              style={({ pressed }) => [
-                styles.actionBtnPortrait,
-                styles.pointsBtnPortrait,
-                pressed && { opacity: 0.7 },
-              ]}
-              accessibilityLabel={`Rewards shop: ${points ?? 0} points`}
-              accessibilityRole="button"
-            >
-              <Text style={styles.pointsBtnTextPortrait}>{`🪙 ${points ?? 0}`}</Text>
-            </Pressable>
-          )}
-
-          <Pressable
-            onPress={onOpenStats}
-            style={({ pressed }) => [styles.actionBtnPortrait, pressed && { opacity: 0.7 }]}
-            accessibilityLabel="View statistics"
-            accessibilityRole="button"
-          >
-            <Text style={styles.actionBtnTextPortrait}>Stats</Text>
-          </Pressable>
-
-          <Pressable
-            onPress={handleOpenSettings}
-            style={({ pressed }) => [
-              styles.actionBtnPortrait,
-              styles.settingsBtnPortrait,
-              pressed && { opacity: 0.7 },
-            ]}
-            accessibilityLabel="Open settings"
-            accessibilityRole="button"
-          >
-            <Text style={styles.actionBtnTextPortrait}>⚙️</Text>
-          </Pressable>
-
-          <Pressable
-            onPress={onNewGame}
-            style={({ pressed }) => [
-              styles.actionBtnPortrait,
-              styles.newGameBtnPortrait,
-              { backgroundColor: felt.surface },
-              pressed && { opacity: 0.7 },
-            ]}
-            accessibilityLabel="Deal new game"
-            accessibilityRole="button"
-          >
-            <Text style={[styles.actionBtnTextPortrait, styles.newGameText]}>New Game</Text>
-          </Pressable>
+          {!isCompactPortrait && renderContextBadges(false)}
+          {!isCompactPortrait && renderRewardsBadge(false)}
+          {renderSystemButtons()}
         </View>
       </View>
+
+      {/* Secondary Compact Row on Mobile Portrait (< 540px) to prevent horizontal button clipping */}
+      {isCompactPortrait && hasSubRowItems && (
+        <View style={styles.subRowPortrait}>
+          {renderContextBadges(true)}
+          {renderRewardsBadge(true)}
+        </View>
+      )}
     </View>
   );
 };
@@ -447,8 +492,32 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    minHeight: 36,
+    minHeight: 34,
     gap: spacing.xs,
+    flexWrap: 'wrap',
+  },
+  subRowPortrait: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    marginTop: spacing.xs,
+    gap: spacing.xs,
+  },
+  badgeInlineCompact: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    minHeight: 28,
+    maxWidth: undefined,
+    paddingVertical: 2,
+    paddingHorizontal: spacing.sm,
+  },
+  subRowBtnCompact: {
+    minHeight: 28,
+    paddingVertical: 3,
+  },
+  pointsBtnRightAligned: {
+    marginLeft: 'auto',
   },
   metricsGroupPortrait: {
     flexDirection: 'row',
@@ -575,15 +644,17 @@ const styles = StyleSheet.create({
   },
   headerLandscape: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.xs,
-    gap: spacing.sm,
+    gap: spacing.xs,
   },
   metricsGroupLandscape: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: spacing.md,
   },
   compactMetric: {
@@ -621,6 +692,7 @@ const styles = StyleSheet.create({
   actionsGroupLandscape: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: spacing.xs,
   },
   actionBtnLandscape: {
