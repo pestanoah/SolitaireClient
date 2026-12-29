@@ -19,7 +19,7 @@ import { FoundationPile } from '../components/FoundationPile';
 import { GameHeader } from '../components/GameHeader';
 import { BottomBar } from '../components/BottomBar';
 import { GameOverModal } from '../components/GameOverModal';
-import { SettingsModal } from '../components/SettingsModal';
+import { SaveStatusFeedback, SettingsModal } from '../components/SettingsModal';
 import { StatsModal } from '../components/StatsModal';
 import { StockWaste } from '../components/StockWaste';
 import { TableauColumn, calculateTableauOffsets } from '../components/TableauColumn';
@@ -88,17 +88,22 @@ import {
 } from '../engine/rewards';
 import {
   clearGameState,
+  exportAllSaveData,
+  formatSaveImportSummary,
+  importAllSaveData,
   loadDailyChallenges,
   loadGameState,
   loadRewardsState,
   loadSettings,
   loadStats,
+  parseSaveData,
   recordDailyChallengeWon,
   recordGameEnd,
   resetStats,
   saveGameState,
   saveRewardsState,
   saveSettings,
+  serializeSaveData,
 } from '../storage/storage';
 import {
   playCardMoveSound,
@@ -108,6 +113,7 @@ import {
   setSoundEnabled,
 } from '../utils/sound';
 import { cleanUrlParams, parseSeedFromUrl, shareGameDeck, ShareGameStats } from '../utils/share';
+import { buildSaveFilename, exportSaveToFile, pickSaveFile } from '../utils/saveFile';
 import { syncWebThemeChrome } from '../utils/webChrome';
 
 interface AnimatingCardData {
@@ -313,6 +319,7 @@ export const GameScreen: React.FC = () => {
   });
   const [statsVisible, setStatsVisible] = useState(false);
   const [settingsVisible, setSettingsVisible] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<SaveStatusFeedback | null>(null);
   const [seedModalVisible, setSeedModalVisible] = useState(false);
   const [dailyModalVisible, setDailyModalVisible] = useState(false);
   const [rewardsModalVisible, setRewardsModalVisible] = useState(false);
@@ -2205,6 +2212,98 @@ export const GameScreen: React.FC = () => {
     [showHint]
   );
 
+  // Export all saved data to a downloadable JSON file
+  const handleExportSave = useCallback(async () => {
+    try {
+      const current = latestGameStateRef.current;
+      const liveActiveGame =
+        current.status === 'playing' && current.moves > 0 ? current : null;
+      const envelope = await exportAllSaveData({ activeGame: liveActiveGame });
+      const serialized = serializeSaveData(envelope);
+      const result = await exportSaveToFile(serialized, buildSaveFilename());
+      if (result.success) {
+        setSaveStatus({ type: 'success', message: result.message });
+      } else if (!result.cancelled) {
+        setSaveStatus({ type: 'error', message: result.message });
+      }
+    } catch {
+      setSaveStatus({ type: 'error', message: 'Failed to export save data.' });
+    }
+  }, []);
+
+  // Pick and import a JSON save file, asking for confirmation before replacing data
+  const handleImportSave = useCallback(async () => {
+    // Open file chooser immediately so browsers permit the gesture-initiated picker
+    const picked = await pickSaveFile();
+    if (picked.status === 'cancelled') {
+      return;
+    }
+    if (picked.status === 'error') {
+      setSaveStatus({ type: 'error', message: picked.error });
+      return;
+    }
+
+    const parsed = parseSaveData(picked.content);
+    if (!parsed.ok) {
+      setSaveStatus({ type: 'error', message: parsed.error });
+      return;
+    }
+
+    setSettingsVisible(false);
+    setSaveStatus(null);
+    setConfirmModal({
+      visible: true,
+      title: 'Import Save Data?',
+      message: formatSaveImportSummary(parsed.save),
+      confirmLabel: 'Import',
+      onConfirm: async () => {
+        setConfirmModal(null);
+        try {
+          const imported = await importAllSaveData(parsed.save);
+
+          cancelActiveAnimations();
+          isAnimatingRef.current = false;
+          isAutoCompletingRef.current = false;
+          setAnimatingCard(null);
+          setDealingState(null);
+          setDraggedCard(null);
+          dragStateRef.current = null;
+          setSelectedCards(null);
+          clearActiveHint();
+          clearSolutionCache();
+          recordedWinsRef.current.clear();
+          recordedLossesRef.current.clear();
+          setLastWinPoints(null);
+          setGameOverDismissed(false);
+          setWinDismissed(false);
+
+          setSettings(imported.settings);
+          setSoundEnabled(imported.settings.soundEnabled !== false);
+          setStats(imported.stats);
+          setDailyHistory(imported.dailyChallenges);
+          dailyHistoryRef.current = imported.dailyChallenges;
+          setRewardsState(imported.rewards);
+          rewardsStateRef.current = imported.rewards;
+
+          if (imported.activeGame) {
+            lastSavedGameRef.current = imported.activeGame;
+            latestGameStateRef.current = imported.activeGame;
+            setGameState(imported.activeGame);
+          } else {
+            const emptyGame = createEmptyGame(imported.settings.drawCount);
+            lastSavedGameRef.current = null;
+            latestGameStateRef.current = emptyGame;
+            setGameState(emptyGame);
+          }
+
+          showHint('Save data imported successfully!', 3500);
+        } catch {
+          showHint('Failed to import save data.', 3500);
+        }
+      },
+    });
+  }, [cancelActiveAnimations, clearActiveHint, showHint]);
+
   // Undo move with animation
   const handleUndo = useCallback(() => {
     const current = latestGameStateRef.current;
@@ -2438,7 +2537,10 @@ export const GameScreen: React.FC = () => {
           onGiveUp={handleGiveUp}
           onNewGame={handleNewGame}
           onOpenStats={() => setStatsVisible(true)}
-          onOpenSettings={() => setSettingsVisible(true)}
+          onOpenSettings={() => {
+            setSaveStatus(null);
+            setSettingsVisible(true);
+          }}
           onOpenSeed={() => setSeedModalVisible(true)}
           onOpenDailyChallenge={() => setDailyModalVisible(true)}
           onOpenRewards={() => setRewardsModalVisible(true)}
@@ -2845,7 +2947,11 @@ export const GameScreen: React.FC = () => {
         currentSeed={gameState.seed}
         dailyStreak={dailyStreakInfo.currentStreak}
         points={rewardsState.points}
-        onClose={() => setSettingsVisible(false)}
+        saveStatus={saveStatus}
+        onClose={() => {
+          setSaveStatus(null);
+          setSettingsVisible(false);
+        }}
         onChangeDrawCount={handleChangeDrawCount}
         onToggleSound={handleToggleSound}
         onToggleAutoMove={handleToggleAutoMove}
@@ -2855,6 +2961,8 @@ export const GameScreen: React.FC = () => {
         onPlayDailyChallenge={handlePlayDailyChallenge}
         onOpenDailyModal={() => setDailyModalVisible(true)}
         onOpenRewardsModal={() => setRewardsModalVisible(true)}
+        onExportSave={handleExportSave}
+        onImportSave={handleImportSave}
       />
 
       <WinModal

@@ -2,11 +2,14 @@ import {
   clearDailyChallenges,
   clearGameState,
   clearStats,
+  exportAllSaveData,
+  importAllSaveData,
   loadDailyChallenges,
   loadGameState,
   loadRewardsState,
   loadSettings,
   loadStats,
+  parseSaveData,
   recordDailyChallengeWon,
   recordGameEnd,
   resetRewardsState,
@@ -15,8 +18,10 @@ import {
   saveGameState,
   saveRewardsState,
   saveSettings,
+  serializeSaveData,
 } from '../storage';
 import { dealKlondike } from '../../engine/deck';
+import { drawCards } from '../../engine/klondike';
 import { awardPoints, DEFAULT_REWARDS_STATE, redeemReward } from '../../engine/rewards';
 
 // Mock AsyncStorage
@@ -232,6 +237,79 @@ describe('Local Storage Persistence', () => {
 
       const reset = await resetRewardsState();
       expect(reset).toEqual(DEFAULT_REWARDS_STATE);
+    });
+  });
+
+  describe('Full Save Export & Import', () => {
+    test('exports all persisted data and imports it cleanly into a fresh store', async () => {
+      const activeGame = drawCards(dealKlondike(3, 'export-roundtrip'));
+      await saveGameState(activeGame);
+      await recordGameEnd(true, 640, 105);
+      await recordGameEnd(false, 120, 210);
+      await saveSettings({
+        drawCount: 3,
+        autoMoveOnTap: false,
+        soundEnabled: false,
+        rightHanded: true,
+        winningDealsOnly: false,
+      });
+      await recordDailyChallengeWon('2026-12-29', 700, 74, 98);
+      const rewards = redeemReward(awardPoints(DEFAULT_REWARDS_STATE, 500), 'felt_royal_sapphire').state;
+      await saveRewardsState(rewards);
+
+      const exported = await exportAllSaveData({ exportedAt: '2026-12-29T12:00:00.000Z' });
+      const rawJson = serializeSaveData(exported);
+
+      // Wipe storage completely to simulate importing on a different device/browser
+      for (const key in mockStorage) {
+        delete mockStorage[key];
+      }
+
+      const parsed = parseSaveData(rawJson);
+      expect(parsed.ok).toBe(true);
+      if (!parsed.ok) return;
+
+      const imported = await importAllSaveData(parsed.save);
+      expect(imported.activeGame?.id).toBe(activeGame.id);
+      expect(imported.stats.gamesPlayed).toBe(2);
+      expect(imported.stats.gamesWon).toBe(1);
+      expect(imported.stats.highScore).toBe(640);
+      expect(imported.stats.bestTimeSeconds).toBe(105);
+      expect(imported.settings).toEqual({
+        drawCount: 3,
+        autoMoveOnTap: false,
+        soundEnabled: false,
+        rightHanded: true,
+        winningDealsOnly: false,
+      });
+      expect(imported.dailyChallenges['2026-12-29']?.score).toBe(700);
+      expect(imported.rewards.points).toBe(250);
+      expect(imported.rewards.equipped.felt).toBe('felt_royal_sapphire');
+
+      // Verify reloaded values from AsyncStorage match
+      expect((await loadGameState())?.id).toBe(activeGame.id);
+      expect(await loadStats()).toEqual(imported.stats);
+      expect(await loadSettings()).toEqual(imported.settings);
+      expect(await loadDailyChallenges()).toEqual(imported.dailyChallenges);
+      expect(await loadRewardsState()).toEqual(imported.rewards);
+    });
+
+    test('uses live activeGame override when exporting and clears active game when importing null', async () => {
+      const storedGame = drawCards(dealKlondike(1, 'stored-game'));
+      await saveGameState(storedGame);
+
+      const liveGame = { ...storedGame, elapsedSeconds: 99, score: 150 };
+      const exportedWithLive = await exportAllSaveData({ activeGame: liveGame });
+      expect(exportedWithLive.data.activeGame?.elapsedSeconds).toBe(99);
+      expect(exportedWithLive.data.activeGame?.score).toBe(150);
+
+      // Export with no active game
+      const exportedWithoutGame = await exportAllSaveData({ activeGame: null });
+      expect(exportedWithoutGame.data.activeGame).toBeNull();
+
+      // Importing a save with activeGame: null clears previously stored active game
+      await importAllSaveData(exportedWithoutGame);
+      expect(await loadGameState()).toBeNull();
     });
   });
 });

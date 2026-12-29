@@ -351,6 +351,42 @@ describe('Modal Backdrop Dismissal', () => {
       winnableSwitch.props.onValueChange(false);
       expect(onToggleWinningDeals).toHaveBeenCalledWith(false);
     });
+
+    test('renders Export Save and Import Save buttons and displays save status feedback', () => {
+      const onExportSave = jest.fn();
+      const onImportSave = jest.fn();
+      const settings = {
+        drawCount: 1 as const,
+        autoMoveOnTap: true,
+        soundEnabled: true,
+        rightHanded: false,
+      };
+
+      const element: any = SettingsModal({
+        visible: true,
+        settings,
+        saveStatus: { type: 'success', message: 'Exported solitaire-save-2026-12-29.json' },
+        onClose: jest.fn(),
+        onChangeDrawCount: jest.fn(),
+        onToggleSound: jest.fn(),
+        onToggleAutoMove: jest.fn(),
+        onToggleRightHanded: jest.fn(),
+        onExportSave,
+        onImportSave,
+      });
+
+      const exportBtn = findByAccessibilityLabel(element, 'Export save data');
+      expect(exportBtn).not.toBeNull();
+      exportBtn.props.onPress();
+      expect(onExportSave).toHaveBeenCalledTimes(1);
+
+      const importBtn = findByAccessibilityLabel(element, 'Import save data');
+      expect(importBtn).not.toBeNull();
+      importBtn.props.onPress();
+      expect(onImportSave).toHaveBeenCalledTimes(1);
+
+      expect(findTextContaining(element, 'Exported solitaire-save-2026-12-29.json')).not.toBeNull();
+    });
   });
 
   describe('ConfirmModal', () => {
