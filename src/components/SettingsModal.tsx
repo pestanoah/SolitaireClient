@@ -2,6 +2,7 @@ import React from 'react';
 import {
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -19,12 +20,18 @@ import {
   spacing,
 } from '../theme';
 
+export interface SaveStatusFeedback {
+  type: 'success' | 'error';
+  message: string;
+}
+
 export interface SettingsModalProps {
   visible: boolean;
   settings: UserSettings;
   currentSeed?: string;
   dailyStreak?: number;
   points?: number;
+  saveStatus?: SaveStatusFeedback | null;
   onClose: () => void;
   onChangeDrawCount: (drawCount: 1 | 3) => void;
   onToggleSound: (enabled: boolean) => void;
@@ -35,6 +42,8 @@ export interface SettingsModalProps {
   onPlayDailyChallenge?: () => void;
   onOpenDailyModal?: () => void;
   onOpenRewardsModal?: () => void;
+  onExportSave?: () => void;
+  onImportSave?: () => void;
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
@@ -43,6 +52,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   currentSeed,
   dailyStreak,
   points,
+  saveStatus,
   onClose,
   onChangeDrawCount,
   onToggleSound,
@@ -53,6 +63,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onPlayDailyChallenge,
   onOpenDailyModal,
   onOpenRewardsModal,
+  onExportSave,
+  onImportSave,
 }) => {
   const isSoundOn = settings.soundEnabled !== false;
 
@@ -86,7 +98,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </View>
 
           {/* Settings Options */}
-          <View style={styles.content}>
+          <ScrollView
+            style={styles.scrollContent}
+            contentContainerStyle={styles.content}
+            showsVerticalScrollIndicator={false}
+          >
             {/* 1. Draw Mode */}
             <View style={styles.settingBlock}>
               <View style={styles.settingHeader}>
@@ -335,7 +351,68 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </TouchableOpacity>
               </>
             )}
-          </View>
+
+            {(onExportSave || onImportSave) && (
+              <>
+                <View style={styles.divider} />
+                <View style={styles.settingBlock}>
+                  <View style={styles.settingHeader}>
+                    <Text style={styles.settingTitle}>Save Data</Text>
+                    <Text style={styles.settingDescription}>
+                      Export all saved data to a file or import a backup
+                    </Text>
+                  </View>
+                  <View style={styles.saveButtonsRow}>
+                    {onExportSave && (
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={onExportSave}
+                        style={styles.exportBtn}
+                        accessibilityLabel="Export save data"
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.exportBtnText}>Export Save</Text>
+                      </TouchableOpacity>
+                    )}
+
+                    {onImportSave && (
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={onImportSave}
+                        style={styles.importBtn}
+                        accessibilityLabel="Import save data"
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.importBtnText}>Import Save</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+
+                  {saveStatus && (
+                    <View
+                      style={[
+                        styles.saveStatusBox,
+                        saveStatus.type === 'success'
+                          ? styles.saveStatusSuccess
+                          : styles.saveStatusError,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.saveStatusText,
+                          saveStatus.type === 'success'
+                            ? styles.saveStatusTextSuccess
+                            : styles.saveStatusTextError,
+                        ]}
+                      >
+                        {saveStatus.message}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+              </>
+            )}
+          </ScrollView>
 
           {/* Done Button */}
           <TouchableOpacity
@@ -356,6 +433,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 const styles = StyleSheet.create({
   card: {
     maxWidth: 380,
+    maxHeight: '90%',
     alignItems: 'stretch',
     padding: spacing.xxl,
     borderRadius: borderRadius.modalLg,
@@ -364,7 +442,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: spacing.xxl,
+    marginBottom: spacing.lg,
     width: '100%',
   },
   title: {
@@ -385,9 +463,13 @@ const styles = StyleSheet.create({
     fontSize: fontSize.base,
     fontWeight: fontWeight.bold,
   },
+  scrollContent: {
+    width: '100%',
+    marginBottom: spacing.lg,
+  },
   content: {
     width: '100%',
-    marginBottom: spacing.xxxl,
+    paddingBottom: spacing.xs,
   },
   settingBlock: {
     width: '100%',
@@ -534,5 +616,68 @@ const styles = StyleSheet.create({
     color: colors.hint.sourceBorder,
     fontSize: fontSize.base,
     fontWeight: fontWeight.bold,
+  },
+  saveButtonsRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    width: '100%',
+  },
+  exportBtn: {
+    flex: 1,
+    backgroundColor: colors.slate[800],
+    borderWidth: 1,
+    borderColor: colors.action.successBorder,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    borderRadius: borderRadius.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  exportBtnText: {
+    color: colors.felt.accent,
+    fontSize: fontSize.base,
+    fontWeight: fontWeight.bold,
+  },
+  importBtn: {
+    flex: 1,
+    backgroundColor: colors.slate[800],
+    borderWidth: 1,
+    borderColor: colors.action.info,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    borderRadius: borderRadius.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  importBtnText: {
+    color: colors.action.info,
+    fontSize: fontSize.base,
+    fontWeight: fontWeight.bold,
+  },
+  saveStatusBox: {
+    marginTop: spacing.sm,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+  },
+  saveStatusSuccess: {
+    backgroundColor: colors.overlay.panelDark,
+    borderColor: colors.action.successBorder,
+  },
+  saveStatusError: {
+    backgroundColor: colors.overlay.panelDark,
+    borderColor: colors.action.destructiveBorder,
+  },
+  saveStatusText: {
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.semibold,
+    textAlign: 'center',
+  },
+  saveStatusTextSuccess: {
+    color: colors.felt.accent,
+  },
+  saveStatusTextError: {
+    color: colors.action.destructiveText,
   },
 });
