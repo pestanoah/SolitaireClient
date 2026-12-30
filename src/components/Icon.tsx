@@ -11,7 +11,10 @@ export type IconName =
   | 'palette'
   | 'download'
   | 'upload'
-  | 'close';
+  | 'close'
+  | 'chevron_left'
+  | 'chevron_right'
+  | 'play_arrow';
 
 interface IconProps {
   name: IconName;
@@ -50,6 +53,15 @@ const SVG_PATHS: Record<IconName, string[]> = {
   close: [
     'M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41Z',
   ],
+  chevron_left: [
+    'M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12l4.58-4.59Z',
+  ],
+  chevron_right: [
+    'M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6-6-6Z',
+  ],
+  play_arrow: [
+    'M8 5v14l11-7L8 5Z',
+  ],
 };
 
 const NATIVE_FALLBACK: Record<IconName, string> = {
@@ -63,6 +75,9 @@ const NATIVE_FALLBACK: Record<IconName, string> = {
   download: '↓',
   upload: '↑',
   close: '✕',
+  chevron_left: '‹',
+  chevron_right: '›',
+  play_arrow: '▶',
 };
 
 export const Icon: React.FC<IconProps> = React.memo(({ name, size = 18, color = '#ffffff' }) => {

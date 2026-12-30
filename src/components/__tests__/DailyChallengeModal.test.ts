@@ -1,6 +1,7 @@
 import React from 'react';
 import { DailyChallengeModal } from '../DailyChallengeModal';
-import { modalStyles } from '../../theme';
+import { Icon } from '../Icon';
+import { colors, modalStyles } from '../../theme';
 
 function findByAccessibilityLabel(element: any, label: string): any {
   if (!element || typeof element !== 'object') return null;
@@ -21,12 +22,25 @@ function findTextContaining(element: any, match: string): any {
     return element;
   }
   if (Array.isArray(element.props?.children)) {
-    const combined = element.props.children.map((c: any) => (typeof c === 'object' ? '' : String(c))).join('');
+    const combined = element.props.children
+      .map((c: any) => (typeof c === 'object' ? '' : String(c)))
+      .join('');
     if (combined.includes(match)) return combined;
   }
   const children = React.Children.toArray(element.props?.children);
   for (const child of children) {
     const found = findTextContaining(child, match);
+    if (found) return found;
+  }
+  return null;
+}
+
+function findIconByName(element: any, name: string): any {
+  if (!element || typeof element !== 'object') return null;
+  if (element.type === Icon && element.props?.name === name) return element;
+  const children = React.Children.toArray(element.props?.children);
+  for (const child of children) {
+    const found = findIconByName(child, name);
     if (found) return found;
   }
   return null;
@@ -46,21 +60,28 @@ describe('DailyChallengeModal', () => {
     jest.restoreAllMocks();
   });
 
-  const fixedToday = new Date(2026, 9, 22); // Oct 22, 2026
+  const fixedToday = new Date(2026, 11, 29); // Tue, Dec 29, 2026
   const baseHistory = {
-    '2026-10-21': {
+    '2026-12-27': {
+      completed: true,
+      score: 520,
+      moves: 82,
+      elapsedSeconds: 150,
+      completedAt: '2026-12-27T10:00:00Z',
+    },
+    '2026-12-28': {
       completed: true,
       score: 550,
       moves: 78,
       elapsedSeconds: 135,
-      completedAt: '2026-10-21T10:00:00Z',
+      completedAt: '2026-12-28T10:00:00Z',
     },
-    '2026-10-22': {
+    '2026-12-29': {
       completed: true,
       score: 620,
       moves: 65,
       elapsedSeconds: 98,
-      completedAt: '2026-10-22T12:00:00Z',
+      completedAt: '2026-12-29T12:00:00Z',
     },
   };
 
@@ -95,7 +116,7 @@ describe('DailyChallengeModal', () => {
     expect(element).toBeNull();
   });
 
-  test('displays streak calculation banner correctly', () => {
+  test('displays header, streak summary strip, legend, and vector icons', () => {
     const element: any = DailyChallengeModal({
       visible: true,
       dailyHistory: baseHistory,
@@ -104,10 +125,24 @@ describe('DailyChallengeModal', () => {
       referenceDate: fixedToday,
     });
 
-    // Oct 21 and 22 completed -> 2 day streak
-    expect(findTextContaining(element, 'Current Streak')).not.toBeNull();
-    expect(findTextContaining(element, 'Best Streak')).not.toBeNull();
+    expect(findTextContaining(element, 'Daily Challenges')).not.toBeNull();
+    expect(findTextContaining(element, 'Complete daily deals to build your streak')).not.toBeNull();
+
+    // Summary strip labels
+    expect(findTextContaining(element, 'Streak')).not.toBeNull();
+    expect(findTextContaining(element, 'Best')).not.toBeNull();
+    expect(findTextContaining(element, 'Won')).not.toBeNull();
+
+    // Month heading & legend
+    expect(findTextContaining(element, 'December 2026')).not.toBeNull();
     expect(findTextContaining(element, 'Completed')).not.toBeNull();
+    expect(findTextContaining(element, 'Today')).not.toBeNull();
+
+    // Vector icons
+    expect(findIconByName(element, 'close')).not.toBeNull();
+    expect(findIconByName(element, 'chevron_left')).not.toBeNull();
+    expect(findIconByName(element, 'chevron_right')).not.toBeNull();
+    expect(findIconByName(element, 'play_arrow')).not.toBeNull();
   });
 
   test('displays completed challenge details and allows replaying', () => {
@@ -122,27 +157,30 @@ describe('DailyChallengeModal', () => {
       referenceDate: fixedToday,
     });
 
-    // Today is Oct 22 and completed in baseHistory
+    expect(findTextContaining(element, 'Tue, Dec 29 (Today)')).not.toBeNull();
+    expect(findTextContaining(element, '#2026-12-29')).not.toBeNull();
+    expect(findTextContaining(element, '620')).not.toBeNull();
+    expect(findTextContaining(element, '65')).not.toBeNull();
+    expect(findTextContaining(element, '01:38')).not.toBeNull();
+
     const replayBtn = findByAccessibilityLabel(element, 'Replay daily challenge');
     expect(replayBtn).not.toBeNull();
-    expect(findTextContaining(element, '620')).not.toBeNull(); // Score
-    expect(findTextContaining(element, '65')).not.toBeNull(); // Moves
+    expect(findTextContaining(replayBtn, 'Replay Challenge')).not.toBeNull();
+    expect(findIconByName(replayBtn, 'play_arrow')).not.toBeNull();
 
     replayBtn.props.onPress();
-    expect(onPlayChallenge).toHaveBeenCalledWith('2026-10-22', expect.any(String));
+    expect(onPlayChallenge).toHaveBeenCalledWith('2026-12-29', expect.any(String));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  test('navigates to previous day and handles uncompleted challenge', () => {
-    // History without Oct 20
+  test('handles uncompleted challenge with Not Played badge and Play Daily Challenge CTA', () => {
     const onClose = jest.fn();
     const onPlayChallenge = jest.fn();
 
-    // Use state mock for selected date navigation if needed or simulate component
     const element: any = DailyChallengeModal({
       visible: true,
       dailyHistory: {
-        '2026-10-22': {
+        '2026-12-29': {
           completed: false,
           score: 0,
           moves: 0,
@@ -155,11 +193,78 @@ describe('DailyChallengeModal', () => {
       referenceDate: fixedToday,
     });
 
+    expect(findTextContaining(element, 'Not Played')).not.toBeNull();
+
     const playBtn = findByAccessibilityLabel(element, 'Play daily challenge');
     expect(playBtn).not.toBeNull();
+    expect(findTextContaining(playBtn, 'Play Daily Challenge')).not.toBeNull();
+    expect(findIconByName(playBtn, 'play_arrow')).not.toBeNull();
+
+    const pressedStyle = playBtn.props.style({ pressed: true });
+    expect(pressedStyle).toContainEqual(
+      expect.objectContaining({ backgroundColor: colors.action.primary })
+    );
+
     playBtn.props.onPress();
-    expect(onPlayChallenge).toHaveBeenCalledWith('2026-10-22', expect.any(String));
+    expect(onPlayChallenge).toHaveBeenCalledWith('2026-12-29', expect.any(String));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('disables next month button when viewing current month and disables future dates', () => {
+    const element: any = DailyChallengeModal({
+      visible: true,
+      dailyHistory: {},
+      onClose: jest.fn(),
+      onPlayChallenge: jest.fn(),
+      referenceDate: fixedToday,
+    });
+
+    const nextMonthBtn = findByAccessibilityLabel(element, 'Next month');
+    expect(nextMonthBtn).not.toBeNull();
+    expect(nextMonthBtn.props.disabled).toBe(true);
+
+    const prevMonthBtn = findByAccessibilityLabel(element, 'Previous month');
+    expect(prevMonthBtn).not.toBeNull();
+    expect(prevMonthBtn.props.disabled).toBeUndefined();
+
+    const futureDayBtn = findByAccessibilityLabel(element, 'December 30, 2026. Upcoming.');
+    expect(futureDayBtn).not.toBeNull();
+    expect(futureDayBtn.props.disabled).toBe(true);
+  });
+
+  test('enables next month button when viewing a past month and navigates months/today', () => {
+    const setSelectedDate = jest.fn();
+    const setViewYear = jest.fn();
+    const setViewMonth = jest.fn();
+
+    let stateCallIndex = 0;
+    (jest.spyOn(React, 'useState') as any).mockImplementation(() => {
+      stateCallIndex++;
+      if (stateCallIndex === 1) return ['2026-11-15', setSelectedDate];
+      if (stateCallIndex === 2) return [2026, setViewYear];
+      if (stateCallIndex === 3) return [10, setViewMonth]; // November
+      return [null, jest.fn()];
+    });
+
+    const element: any = DailyChallengeModal({
+      visible: true,
+      dailyHistory: {},
+      onClose: jest.fn(),
+      onPlayChallenge: jest.fn(),
+      referenceDate: fixedToday,
+    });
+
+    const nextMonthBtn = findByAccessibilityLabel(element, 'Next month');
+    expect(nextMonthBtn.props.disabled).toBe(false);
+    nextMonthBtn.props.onPress();
+    expect(setViewMonth).toHaveBeenCalledTimes(1);
+
+    const todayBtn = findByAccessibilityLabel(element, 'Jump to today');
+    expect(todayBtn).not.toBeNull();
+    todayBtn.props.onPress();
+    expect(setViewYear).toHaveBeenCalledWith(2026);
+    expect(setViewMonth).toHaveBeenCalledWith(11);
+    expect(setSelectedDate).toHaveBeenCalledWith('2026-12-29');
   });
 
   test('close icon button triggers onClose', () => {
@@ -199,9 +304,9 @@ describe('DailyChallengeModal', () => {
       referenceDate: fixedToday,
     });
 
-    // Detail seed should show #2026-10-15
+    expect(findTextContaining(element, 'Thu, Oct 15')).not.toBeNull();
     expect(findTextContaining(element, '#2026-10-15')).not.toBeNull();
-    expect(findTextContaining(element, '710')).not.toBeNull(); // Score for Oct 15
+    expect(findTextContaining(element, '710')).not.toBeNull();
 
     const replayBtn = findByAccessibilityLabel(element, 'Replay daily challenge');
     expect(replayBtn).not.toBeNull();
