@@ -110,51 +110,6 @@ export const CardView: React.FC<CardViewProps> = React.memo(
     const rankLineHeight = Math.round(rankFontSize * 1.02);
     const suitLineHeight = Math.round(smallSuitSize * 1.02);
 
-    if (compactHeader) {
-      return (
-        <View
-          style={[
-            styles.cardBase,
-            styles.cardFront,
-            {
-              width,
-              height,
-              backgroundColor: cardFace.frontBg,
-              borderColor: cardFace.border,
-            },
-            isSelected && styles.selected,
-            isHintSource && styles.hintSource,
-            isHintTarget && styles.hintTarget,
-            isDragging && styles.dragging,
-          ]}
-        >
-          <View style={styles.compactHeaderRow}>
-            <Text
-              style={[
-                styles.rankText,
-                {
-                  color: textColor,
-                  fontSize: rankFontSize,
-                  lineHeight: rankLineHeight,
-                  letterSpacing: isTen ? -0.8 : 0,
-                },
-              ]}
-            >
-              {rankLabel}
-            </Text>
-            <Text
-              style={[
-                styles.smallSuit,
-                { color: textColor, fontSize: smallSuitSize, lineHeight: suitLineHeight },
-              ]}
-            >
-              {suitSymbol}
-            </Text>
-          </View>
-        </View>
-      );
-    }
-
     return (
       <View
         style={[
@@ -172,8 +127,8 @@ export const CardView: React.FC<CardViewProps> = React.memo(
           isDragging && styles.dragging,
         ]}
       >
-        {/* Top-left corner */}
-        <View style={styles.cornerTopLeft}>
+        {/* Top-left corner (horizontal side-by-side strip for buried cascade cards) */}
+        <View style={compactHeader ? styles.compactHeaderRow : styles.cornerTopLeft}>
           <Text
             style={[
               styles.rankText,
