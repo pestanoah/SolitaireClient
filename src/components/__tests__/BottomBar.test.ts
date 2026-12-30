@@ -92,15 +92,15 @@ describe('BottomBar Component', () => {
     });
   });
 
-  describe('Winnable? Button', () => {
-    it('renders enabled Winnable? button and calls onCheckWinnable on press', () => {
+  describe('Check Button', () => {
+    it('renders enabled Check button and calls onCheckWinnable on press', () => {
       const onCheckWinnable = jest.fn();
       const tree = renderBar({ ...baseProps, onCheckWinnable });
 
       const btn = findByAccessibilityLabel(tree, 'Check if game is winnable');
       expect(btn).not.toBeNull();
       expect(btn.props.disabled).toBe(false);
-      expect(findTextContaining(btn, 'Winnable?')).not.toBeNull();
+      expect(findTextContaining(btn, 'Check')).not.toBeNull();
 
       btn.props.onPress();
       expect(onCheckWinnable).toHaveBeenCalledTimes(1);

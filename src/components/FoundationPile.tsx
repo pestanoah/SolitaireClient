@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Card, FOUNDATION_SUITS, PileLocation, Suit } from '../engine/types';
 import { CardView } from './CardView';
 import { DraggableCard } from './DraggableCard';
-import { colors, borderRadius, fontWeight } from '../theme';
+import { borderRadius, colors, fontFamily, fontWeight, useGameTheme } from '../theme';
 
 interface FoundationPileProps {
   index: number;
@@ -41,13 +41,13 @@ export const FoundationPile: React.FC<FoundationPileProps> = React.memo(({
   onDragMove,
   onDragEnd,
 }) => {
+  const { felt } = useGameTheme();
   const previousCard = cards.length >= 2 ? cards[cards.length - 2] : null;
   const topCard = cards.length > 0 ? cards[cards.length - 1] : null;
   const isSelected = topCard ? topCard.id === selectedCardId : false;
   const isHidden = topCard ? hiddenCardIds.includes(topCard.id) : false;
   const isPrevHidden = previousCard ? hiddenCardIds.includes(previousCard.id) : false;
   const suit = FOUNDATION_SUITS[index % 4];
-  const isRed = suit === 'hearts' || suit === 'diamonds';
 
   return (
     <View style={[styles.container, { width, height }]}>
@@ -66,8 +66,8 @@ export const FoundationPile: React.FC<FoundationPileProps> = React.memo(({
           style={[
             styles.watermark,
             {
-              color: isRed ? colors.overlay.redWatermark : colors.overlay.whiteWatermark,
-              fontSize: Math.floor(width * 0.4),
+              color: felt.textMuted,
+              fontSize: Math.floor(width * 0.42),
             },
           ]}
         >
@@ -134,10 +134,10 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     borderRadius: borderRadius.md,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: colors.overlay.borderWhiteStrong,
-    backgroundColor: colors.overlay.slotBg,
+    borderColor: colors.overlay.borderWhiteDashed,
+    backgroundColor: colors.overlay.slotDarkBg,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -147,6 +147,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.hint.targetBg,
   },
   watermark: {
-    fontWeight: fontWeight.light,
+    fontFamily: fontFamily.heading,
+    fontWeight: fontWeight.bold,
+    opacity: 0.6,
   },
 });

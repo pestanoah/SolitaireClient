@@ -1,6 +1,6 @@
 import { colors } from './colors';
 import { borderRadius, spacing } from './spacing';
-import { fontSize, fontWeight, letterSpacing } from './typography';
+import { fontFamily, fontSize, fontWeight, letterSpacing } from './typography';
 import { shadows } from './shadows';
 import { modalStyles } from './modal.styles';
 
@@ -9,6 +9,7 @@ export const theme = {
   spacing,
   borderRadius,
   typography: {
+    fontFamily,
     fontSize,
     fontWeight,
     letterSpacing,
@@ -18,7 +19,7 @@ export const theme = {
 
 export { colors } from './colors';
 export { spacing, borderRadius } from './spacing';
-export { fontSize, fontWeight, letterSpacing } from './typography';
+export { fontFamily, fontSize, fontWeight, letterSpacing } from './typography';
 export { shadows } from './shadows';
 export { modalStyles, MODAL_BOTTOM_BLEED } from './modal.styles';
 export { GameThemeContext, GameThemeProvider, useGameTheme } from './ThemeContext';

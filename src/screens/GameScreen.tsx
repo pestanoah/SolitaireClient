@@ -17,6 +17,7 @@ import { CardView } from '../components/CardView';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { FoundationPile } from '../components/FoundationPile';
 import { GameHeader } from '../components/GameHeader';
+import { TableMetaStrip } from '../components/TableMetaStrip';
 import { BottomBar } from '../components/BottomBar';
 import { GameOverModal } from '../components/GameOverModal';
 import { SaveStatusFeedback, SettingsModal } from '../components/SettingsModal';
@@ -680,10 +681,11 @@ export const GameScreen: React.FC = () => {
     rowGap,
     maxColumnHeight,
   } = useMemo(() => {
-    // Header, bottom bar & paddings based on orientation
-    const headerHeight = isLandscape ? 38 : windowWidth < 540 ? 78 : 44;
-    const bottomBarHeight = isLandscape ? 0 : 52;
-    const boardPaddingVertical = isLandscape ? 6 : spacing.xl;
+    // Header, meta strip, bottom bar & paddings based on orientation
+    const headerHeight = isLandscape ? 38 : 58;
+    const metaStripHeight = isLandscape ? 0 : 40;
+    const bottomBarHeight = isLandscape ? 0 : 56;
+    const boardPaddingVertical = isLandscape ? 6 : spacing.md;
     const tableauPaddingBottom = isLandscape ? 0 : spacing.bottomBarPadding;
     const rowGap = isLandscape
       ? Math.max(6, Math.min(12, Math.floor(windowHeight * 0.02)))
@@ -698,7 +700,12 @@ export const GameScreen: React.FC = () => {
     // Available height calculation
     const availableBoardHeight = Math.max(
       200,
-      windowHeight - headerHeight - bottomBarHeight - boardPaddingVertical * 2 - tableauPaddingBottom
+      windowHeight -
+        headerHeight -
+        metaStripHeight -
+        bottomBarHeight -
+        boardPaddingVertical * 2 -
+        tableauPaddingBottom
     );
     const heightBudget = Math.max(160, availableBoardHeight - rowGap);
 
@@ -2576,6 +2583,18 @@ export const GameScreen: React.FC = () => {
         bounces={false}
         overScrollMode="never"
       >
+        {!isLandscape && (
+          <TableMetaStrip
+            seed={gameState.seed}
+            dailyStreak={dailyStreakInfo.currentStreak}
+            points={rewardsState.points}
+            maxWidth={maxBoardWidth}
+            onOpenSeed={() => setSeedModalVisible(true)}
+            onOpenDailyChallenge={() => setDailyModalVisible(true)}
+            onOpenRewards={() => setRewardsModalVisible(true)}
+          />
+        )}
+
         <View
           onLayout={(e) => {
             const w = Math.round(e.nativeEvent.layout.width);
@@ -2848,6 +2867,7 @@ export const GameScreen: React.FC = () => {
                         width={cardWidth}
                         height={cardHeight}
                         isDragging
+                        compactHeader={!isHorizontal && i < animatingCard.cards.length - 1}
                       />
                     )}
                   </Animated.View>
@@ -2888,6 +2908,7 @@ export const GameScreen: React.FC = () => {
                     width={cardWidth}
                     height={cardHeight}
                     isDragging
+                    compactHeader={i < dragState.cards.length - 1}
                   />
                 </View>
               ))}
@@ -2961,6 +2982,7 @@ export const GameScreen: React.FC = () => {
         onPlayDailyChallenge={handlePlayDailyChallenge}
         onOpenDailyModal={() => setDailyModalVisible(true)}
         onOpenRewardsModal={() => setRewardsModalVisible(true)}
+        onNewGame={handleNewGame}
         onExportSave={handleExportSave}
         onImportSave={handleImportSave}
       />
