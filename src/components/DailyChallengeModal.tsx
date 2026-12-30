@@ -22,11 +22,14 @@ import { getDailyChallengeSeed } from '../engine/deck';
 import {
   borderRadius,
   colors,
+  fontFamily,
   fontSize,
   fontWeight,
+  letterSpacing,
   modalStyles,
   spacing,
 } from '../theme';
+import { Icon } from './Icon';
 
 export interface DailyChallengeModalProps {
   visible: boolean;
@@ -52,12 +55,37 @@ const MONTH_NAMES = [
   'December',
 ];
 
-const WEEKDAY_NAMES = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+const SHORT_MONTH_NAMES = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+const SHORT_WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WEEKDAY_HEADERS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
 function formatElapsed(totalSecs: number): string {
   const m = Math.floor(totalSecs / 60);
   const s = totalSecs % 60;
   return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+}
+
+function formatSelectedDateLabel(date: Date, isToday: boolean, referenceDate: Date): string {
+  const weekday = SHORT_WEEKDAY_NAMES[date.getDay()];
+  const month = SHORT_MONTH_NAMES[date.getMonth()];
+  const day = date.getDate();
+  const yearSuffix =
+    date.getFullYear() !== referenceDate.getFullYear() ? `, ${date.getFullYear()}` : '';
+  return `${weekday}, ${month} ${day}${yearSuffix}${isToday ? ' (Today)' : ''}`;
 }
 
 export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({
@@ -106,6 +134,10 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({
 
   if (!visible) return null;
 
+  const isNextMonthDisabled =
+    viewYear > referenceDate.getFullYear() ||
+    (viewYear === referenceDate.getFullYear() && viewMonth >= referenceDate.getMonth());
+
   const handlePrevMonth = () => {
     if (viewMonth === 0) {
       setViewMonth(11);
@@ -116,6 +148,7 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({
   };
 
   const handleNextMonth = () => {
+    if (isNextMonthDisabled) return;
     if (viewMonth === 11) {
       setViewMonth(0);
       setViewYear((prev) => prev + 1);
@@ -131,33 +164,16 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({
     setSelectedDate(todayKey);
   };
 
-  const handlePrevDay = () => {
-    const curr = parseDateKey(selectedDate);
-    curr.setDate(curr.getDate() - 1);
-    const newKey = formatDateKey(curr);
-    setSelectedDate(newKey);
-    setViewYear(curr.getFullYear());
-    setViewMonth(curr.getMonth());
-  };
-
-  const handleNextDay = () => {
-    const curr = parseDateKey(selectedDate);
-    curr.setDate(curr.getDate() + 1);
-    const newKey = formatDateKey(curr);
-    if (!isFutureDate(newKey, referenceDate)) {
-      setSelectedDate(newKey);
-      setViewYear(curr.getFullYear());
-      setViewMonth(curr.getMonth());
-    }
-  };
-
   const selectedRecord = dailyHistory[selectedDate];
   const isSelectedCompleted = isDateCompleted(selectedDate, dailyHistory);
   const isSelectedFuture = isFutureDate(selectedDate, referenceDate);
+  const isSelectedToday = selectedDate === todayKey;
   const selectedDateObj = parseDateKey(selectedDate);
-  const selectedMonthName = MONTH_NAMES[selectedDateObj.getMonth()];
-  const selectedDayNum = selectedDateObj.getDate();
-  const selectedYear = selectedDateObj.getFullYear();
+  const selectedDateLabel = formatSelectedDateLabel(
+    selectedDateObj,
+    isSelectedToday,
+    referenceDate
+  );
 
   const handleStartSelectedChallenge = () => {
     if (isSelectedFuture) return;
@@ -166,7 +182,7 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({
     onClose();
   };
 
-  // Build grid of days
+  // Build padded 7-column calendar rows
   const calendarCells: Array<{ day: number | null; dateKey: string | null }> = [];
   for (let i = 0; i < calendarData.firstDayOfWeek; i++) {
     calendarCells.push({ day: null, dateKey: null });
@@ -174,6 +190,14 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({
   for (let d = 1; d <= calendarData.daysInMonth; d++) {
     const dateKey = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
     calendarCells.push({ day: d, dateKey });
+  }
+  while (calendarCells.length % 7 !== 0) {
+    calendarCells.push({ day: null, dateKey: null });
+  }
+
+  const calendarWeeks: Array<Array<{ day: number | null; dateKey: string | null }>> = [];
+  for (let i = 0; i < calendarCells.length; i += 7) {
+    calendarWeeks.push(calendarCells.slice(i, i + 7));
   }
 
   return (
@@ -188,14 +212,17 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({
 
         <View style={[modalStyles.cardBase, modalStyles.cardDark, styles.modalCard]}>
           <ScrollView
+            style={styles.scrollView}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollContent}
           >
             {/* Header */}
             <View style={styles.header}>
-              <View>
+              <View style={styles.headerTextGroup}>
                 <Text style={styles.title}>Daily Challenges</Text>
-                <Text style={styles.headerSubtitle}>Complete daily deals in a row</Text>
+                <Text style={styles.headerSubtitle}>
+                  Complete daily deals to build your streak
+                </Text>
               </View>
               <TouchableOpacity
                 activeOpacity={0.7}
@@ -204,246 +231,241 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({
                 accessibilityLabel="Close daily challenges"
                 accessibilityRole="button"
               >
-                <Text style={styles.closeIcon}>✕</Text>
+                <Icon name="close" size={20} color={colors.white} />
               </TouchableOpacity>
             </View>
 
-            {/* Streak Metrics Banner */}
+            {/* Streak & Completion Summary Strip */}
             <View style={styles.streakBanner}>
               <View style={styles.streakItem}>
-                <Text style={styles.streakValue}>{streakInfo.currentStreak}</Text>
-                <Text style={styles.streakLabel}>Current Streak</Text>
+                <Text style={[styles.streakValue, styles.streakValueCurrent]}>
+                  {streakInfo.currentStreak}
+                </Text>
+                <Text style={styles.streakLabel}>Streak</Text>
               </View>
 
               <View style={styles.streakDivider} />
 
               <View style={styles.streakItem}>
                 <Text style={styles.streakValue}>{streakInfo.longestStreak}</Text>
-                <Text style={styles.streakLabel}>Best Streak</Text>
+                <Text style={styles.streakLabel}>Best</Text>
               </View>
 
               <View style={styles.streakDivider} />
 
               <View style={styles.streakItem}>
-                <Text style={styles.streakValue}>{streakInfo.totalCompleted}</Text>
-                <Text style={styles.streakLabel}>Completed</Text>
-              </View>
-            </View>
-
-            {/* Calendar Month Navigation */}
-            <View style={styles.monthNavRow}>
-              <TouchableOpacity
-                activeOpacity={0.7}
-                onPress={handlePrevMonth}
-                style={styles.navArrowBtn}
-                accessibilityLabel="Previous month"
-                accessibilityRole="button"
-              >
-                <Text style={styles.navArrowText}>‹</Text>
-              </TouchableOpacity>
-
-              <Text style={styles.monthNavTitle}>
-                {MONTH_NAMES[viewMonth]} {viewYear}
-              </Text>
-
-              <View style={styles.monthNavActions}>
-                <TouchableOpacity
-                  activeOpacity={0.7}
-                  onPress={handleJumpToToday}
-                  style={styles.todayBtn}
-                  accessibilityLabel="Jump to today"
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.todayBtnText}>Today</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  activeOpacity={0.7}
-                  onPress={handleNextMonth}
-                  style={styles.navArrowBtn}
-                  accessibilityLabel="Next month"
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.navArrowText}>›</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Weekdays Row */}
-            <View style={styles.weekdaysRow}>
-              {WEEKDAY_NAMES.map((w, idx) => (
-                <Text key={idx} style={styles.weekdayText}>
-                  {w}
+                <Text style={[styles.streakValue, styles.streakValueWon]}>
+                  {streakInfo.totalCompleted}
                 </Text>
-              ))}
+                <Text style={styles.streakLabel}>Won</Text>
+              </View>
             </View>
 
-            {/* Calendar Grid */}
-            <View style={styles.calendarGrid}>
-              {calendarCells.map((cell, idx) => {
-                if (cell.day === null || cell.dateKey === null) {
-                  return <View key={`empty-${idx}`} style={styles.emptyDayCell} />;
-                }
+            {/* Calendar Section */}
+            <View style={styles.calendarSection}>
+              {/* Month Navigation */}
+              <View style={styles.monthNavRow}>
+                <Text style={styles.monthNavTitle} numberOfLines={1}>
+                  {MONTH_NAMES[viewMonth]} {viewYear}
+                </Text>
 
-                const cellKey = cell.dateKey;
-                const isCompleted = isDateCompleted(cellKey, dailyHistory);
-                const isSelected = cellKey === selectedDate;
-                const isToday = cellKey === todayKey;
-                const isFuture = isFutureDate(cellKey, referenceDate);
-
-                return (
+                <View style={styles.monthNavActions}>
                   <TouchableOpacity
-                    key={cellKey}
-                    activeOpacity={isFuture ? 1 : 0.7}
-                    onPress={() => setSelectedDate(cellKey)}
-                    style={[
-                      styles.dayCell,
-                      isCompleted && styles.dayCellCompleted,
-                      isSelected && styles.dayCellSelected,
-                      isToday && !isSelected && styles.dayCellToday,
-                      isFuture && styles.dayCellFuture,
-                    ]}
-                    accessibilityLabel={`${MONTH_NAMES[viewMonth]} ${cell.day}, ${viewYear}. ${
-                      isCompleted ? 'Completed.' : 'Not completed.'
-                    } ${isSelected ? 'Selected.' : ''}`}
+                    activeOpacity={0.7}
+                    onPress={handleJumpToToday}
+                    style={styles.todayBtn}
+                    accessibilityLabel="Jump to today"
                     accessibilityRole="button"
                   >
-                    <Text
-                      style={[
-                        styles.dayNumberText,
-                        isCompleted && styles.dayNumberCompleted,
-                        isSelected && styles.dayNumberSelected,
-                        isFuture && styles.dayNumberFuture,
-                      ]}
-                    >
-                      {cell.day}
-                    </Text>
-                    {isCompleted && <Text style={styles.completedBadge}>✓</Text>}
-                    {isToday && !isCompleted && <View style={styles.todayDot} />}
+                    <Text style={styles.todayBtnText}>Today</Text>
                   </TouchableOpacity>
-                );
-              })}
-            </View>
 
-            {/* Selected Day Details Card */}
-            <View style={styles.detailCard}>
-              <View style={styles.detailHeader}>
-                <TouchableOpacity
-                  activeOpacity={0.7}
-                  onPress={handlePrevDay}
-                  style={styles.dayNavArrow}
-                  accessibilityLabel="Previous day"
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.dayNavArrowText}>‹</Text>
-                </TouchableOpacity>
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    onPress={handlePrevMonth}
+                    style={styles.navArrowBtn}
+                    accessibilityLabel="Previous month"
+                    accessibilityRole="button"
+                  >
+                    <Icon name="chevron_left" size={20} color={colors.white} />
+                  </TouchableOpacity>
 
-                <View style={styles.detailTitleGroup}>
-                  <Text style={styles.detailDateText}>
-                    {selectedDate === todayKey ? 'Today — ' : ''}
-                    {selectedMonthName} {selectedDayNum}, {selectedYear}
-                  </Text>
-                  <Text style={styles.detailSeedText}>#{selectedDate}</Text>
+                  <TouchableOpacity
+                    activeOpacity={isNextMonthDisabled ? 1 : 0.7}
+                    onPress={handleNextMonth}
+                    disabled={isNextMonthDisabled}
+                    style={[
+                      styles.navArrowBtn,
+                      isNextMonthDisabled && styles.navArrowBtnDisabled,
+                    ]}
+                    accessibilityLabel="Next month"
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: isNextMonthDisabled }}
+                  >
+                    <Icon
+                      name="chevron_right"
+                      size={20}
+                      color={
+                        isNextMonthDisabled ? 'rgba(148, 163, 184, 0.35)' : colors.white
+                      }
+                    />
+                  </TouchableOpacity>
                 </View>
-
-                <TouchableOpacity
-                  activeOpacity={0.7}
-                  onPress={handleNextDay}
-                  disabled={isFutureDate(
-                    formatDateKey(
-                      new Date(
-                        selectedDateObj.getFullYear(),
-                        selectedDateObj.getMonth(),
-                        selectedDateObj.getDate() + 1
-                      )
-                    ),
-                    referenceDate
-                  )}
-                  style={[
-                    styles.dayNavArrow,
-                    isFutureDate(
-                      formatDateKey(
-                        new Date(
-                          selectedDateObj.getFullYear(),
-                          selectedDateObj.getMonth(),
-                          selectedDateObj.getDate() + 1
-                        )
-                      ),
-                      referenceDate
-                    ) && styles.btnDisabled,
-                  ]}
-                  accessibilityLabel="Next day"
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.dayNavArrowText}>›</Text>
-                </TouchableOpacity>
               </View>
 
-              {/* Status and Metrics */}
-              {isSelectedCompleted && selectedRecord ? (
-                <View style={styles.statusSection}>
-                  <View style={styles.statusBadgeCompleted}>
-                    <Text style={styles.statusBadgeTextCompleted}>Completed</Text>
-                  </View>
-
-                  <View style={styles.detailMetricsRow}>
-                    <View style={styles.detailMetric}>
-                      <Text style={styles.detailMetricLabel}>SCORE</Text>
-                      <Text style={styles.detailMetricValue}>{selectedRecord.score}</Text>
-                    </View>
-                    <View style={styles.detailMetric}>
-                      <Text style={styles.detailMetricLabel}>MOVES</Text>
-                      <Text style={styles.detailMetricValue}>{selectedRecord.moves}</Text>
-                    </View>
-                    <View style={styles.detailMetric}>
-                      <Text style={styles.detailMetricLabel}>TIME</Text>
-                      <Text style={styles.detailMetricValue}>
-                        {formatElapsed(selectedRecord.elapsedSeconds)}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={handleStartSelectedChallenge}
-                    style={styles.replayBtn}
-                    accessibilityLabel="Replay daily challenge"
-                    accessibilityRole="button"
-                  >
-                    <Text style={styles.replayBtnText}>Replay Challenge</Text>
-                  </TouchableOpacity>
-                </View>
-              ) : isSelectedFuture ? (
-                <View style={styles.statusSection}>
-                  <View style={styles.statusBadgeFuture}>
-                    <Text style={styles.statusBadgeTextFuture}>Upcoming Challenge</Text>
-                  </View>
-                  <Text style={styles.futureSubtext}>
-                    This daily challenge unlocks on {selectedMonthName} {selectedDayNum}.
+              {/* Weekday Headers */}
+              <View style={styles.weekdaysRow}>
+                {WEEKDAY_HEADERS.map((weekday) => (
+                  <Text key={weekday} style={styles.weekdayText}>
+                    {weekday}
                   </Text>
-                  <View style={[styles.playBtn, styles.playBtnDisabled]}>
-                    <Text style={styles.playBtnTextDisabled}>Locked</Text>
+                ))}
+              </View>
+
+              {/* Calendar Grid */}
+              <View style={styles.calendarGrid}>
+                {calendarWeeks.map((week, weekIdx) => (
+                  <View key={`week-${weekIdx}`} style={styles.calendarWeekRow}>
+                    {week.map((cell, cellIdx) => {
+                      if (cell.day === null || cell.dateKey === null) {
+                        return (
+                          <View
+                            key={`empty-${weekIdx}-${cellIdx}`}
+                            style={styles.emptyDayCell}
+                          />
+                        );
+                      }
+
+                      const cellKey = cell.dateKey;
+                      const isCompleted = isDateCompleted(cellKey, dailyHistory);
+                      const isSelected = cellKey === selectedDate;
+                      const isToday = cellKey === todayKey;
+                      const isFuture = isFutureDate(cellKey, referenceDate);
+
+                      return (
+                        <TouchableOpacity
+                          key={cellKey}
+                          activeOpacity={isFuture ? 1 : 0.7}
+                          disabled={isFuture}
+                          onPress={() => setSelectedDate(cellKey)}
+                          style={[
+                            styles.dayCell,
+                            isCompleted && !isToday && styles.dayCellCompleted,
+                            isToday && styles.dayCellToday,
+                            isSelected && !isToday && styles.dayCellSelected,
+                            isSelected && !isToday && !isCompleted && styles.dayCellSelectedUncompleted,
+                            isFuture && styles.dayCellFuture,
+                          ]}
+                          accessibilityLabel={`${MONTH_NAMES[viewMonth]} ${cell.day}, ${viewYear}. ${
+                            isFuture
+                              ? 'Upcoming.'
+                              : isCompleted
+                                ? 'Completed.'
+                                : 'Not played.'
+                          }${isToday ? ' Today.' : ''}${isSelected ? ' Selected.' : ''}`}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: isSelected, disabled: isFuture }}
+                        >
+                          <Text
+                            style={[
+                              styles.dayNumberText,
+                              isCompleted && !isToday && styles.dayNumberCompleted,
+                              isFuture && styles.dayNumberFuture,
+                            ]}
+                          >
+                            {cell.day}
+                          </Text>
+                          {!isFuture && isCompleted && (
+                            <View style={[styles.dayDot, styles.dayDotCompleted]} />
+                          )}
+                          {!isFuture && !isCompleted && isToday && (
+                            <View style={[styles.dayDot, styles.dayDotToday]} />
+                          )}
+                        </TouchableOpacity>
+                      );
+                    })}
                   </View>
+                ))}
+              </View>
+
+              {/* Compact Legend */}
+              <View style={styles.legendRow}>
+                <View style={styles.legendItem}>
+                  <View style={[styles.legendDot, styles.dayDotCompleted]} />
+                  <Text style={styles.legendText}>Completed</Text>
                 </View>
-              ) : (
-                <View style={styles.statusSection}>
-                  <View style={styles.statusBadgeIncomplete}>
-                    <Text style={styles.statusBadgeTextIncomplete}>Not Completed</Text>
-                  </View>
-                  <Text style={styles.incompleteSubtext}>
-                    Play this daily challenge to add to your consecutive streak!
-                  </Text>
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={handleStartSelectedChallenge}
-                    style={styles.playBtn}
-                    accessibilityLabel="Play daily challenge"
-                    accessibilityRole="button"
+                <View style={styles.legendItem}>
+                  <View style={[styles.legendDot, styles.dayDotToday]} />
+                  <Text style={styles.legendText}>Today</Text>
+                </View>
+              </View>
+            </View>
+
+            {/* Flattened Selected Day Action Footer */}
+            <View style={styles.footer}>
+              <View style={styles.selectedSummaryRow}>
+                <View style={styles.selectedDateGroup}>
+                  <Text style={styles.selectedDateLabel}>{selectedDateLabel}</Text>
+                  <Text style={styles.selectedSeedLabel}>#{selectedDate}</Text>
+                </View>
+
+                <View
+                  style={[
+                    styles.statusPill,
+                    isSelectedCompleted && styles.statusPillCompleted,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.statusPillText,
+                      isSelectedCompleted && styles.statusPillTextCompleted,
+                    ]}
                   >
-                    <Text style={styles.playBtnText}>Play Challenge</Text>
-                  </TouchableOpacity>
+                    {isSelectedCompleted ? 'Completed' : 'Not Played'}
+                  </Text>
+                </View>
+              </View>
+
+              {isSelectedCompleted && selectedRecord && (
+                <View style={styles.completedStatsRow}>
+                  <View style={styles.completedStatItem}>
+                    <Text style={styles.completedStatValue}>{selectedRecord.score}</Text>
+                    <Text style={styles.completedStatLabel}>Score</Text>
+                  </View>
+                  <View style={styles.completedStatDivider} />
+                  <View style={styles.completedStatItem}>
+                    <Text style={styles.completedStatValue}>{selectedRecord.moves}</Text>
+                    <Text style={styles.completedStatLabel}>Moves</Text>
+                  </View>
+                  <View style={styles.completedStatDivider} />
+                  <View style={styles.completedStatItem}>
+                    <Text style={styles.completedStatValue}>
+                      {formatElapsed(selectedRecord.elapsedSeconds)}
+                    </Text>
+                    <Text style={styles.completedStatLabel}>Time</Text>
+                  </View>
                 </View>
               )}
+
+              <Pressable
+                disabled={isSelectedFuture}
+                onPress={handleStartSelectedChallenge}
+                style={({ pressed }) => [
+                  styles.playChallengeBtn,
+                  pressed && !isSelectedFuture && styles.playChallengeBtnPressed,
+                  isSelectedFuture && styles.playChallengeBtnDisabled,
+                ]}
+                accessibilityLabel={
+                  isSelectedCompleted ? 'Replay daily challenge' : 'Play daily challenge'
+                }
+                accessibilityRole="button"
+                accessibilityState={{ disabled: isSelectedFuture }}
+              >
+                <Icon name="play_arrow" size={20} color={colors.white} />
+                <Text style={styles.playChallengeLabel}>
+                  {isSelectedCompleted ? 'Replay Challenge' : 'Play Daily Challenge'}
+                </Text>
+              </Pressable>
             </View>
           </ScrollView>
         </View>
@@ -454,351 +476,343 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({
 
 const styles = StyleSheet.create({
   modalCard: {
-    maxWidth: 420,
+    maxWidth: 366,
     maxHeight: '92%',
-    padding: spacing.xl,
-    borderRadius: borderRadius.modalLg,
+    padding: spacing.xxl,
+    borderRadius: borderRadius.modal,
+    alignItems: 'stretch',
+  },
+  scrollView: {
+    width: '100%',
   },
   scrollContent: {
     alignItems: 'stretch',
-    paddingBottom: spacing.sm,
+    gap: spacing.xxl,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.md,
+    alignItems: 'flex-start',
+    gap: spacing.md,
+  },
+  headerTextGroup: {
+    flex: 1,
+    gap: spacing.xs,
   },
   title: {
+    fontFamily: fontFamily.title,
     color: colors.white,
-    fontSize: fontSize.xl,
-    fontWeight: fontWeight.heavy,
+    fontSize: fontSize.title,
+    fontWeight: fontWeight.bold,
+    lineHeight: 30,
   },
   headerSubtitle: {
+    fontFamily: fontFamily.caption,
     color: colors.slate[400],
-    fontSize: fontSize.sm,
-    marginTop: 2,
+    fontSize: fontSize.caption,
+    fontWeight: fontWeight.semibold,
   },
   closeIconBtn: {
-    width: 32,
-    height: 32,
+    minWidth: spacing.touchTarget,
+    minHeight: spacing.touchTarget,
     borderRadius: borderRadius.full,
-    backgroundColor: colors.slate[800],
+    backgroundColor: colors.overlay.whiteFillLight,
+    borderWidth: 1,
+    borderColor: colors.slate[700],
     justifyContent: 'center',
     alignItems: 'center',
   },
-  closeIcon: {
-    color: colors.slate[400],
-    fontSize: fontSize.base,
-    fontWeight: fontWeight.bold,
-  },
   streakBanner: {
     flexDirection: 'row',
-    backgroundColor: colors.slate[800],
-    borderRadius: borderRadius.xl,
+    backgroundColor: colors.overlay.panelDark,
+    borderRadius: borderRadius.lg,
     paddingVertical: spacing.md,
-    paddingHorizontal: spacing.sm,
-    marginBottom: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.slate[700],
     alignItems: 'center',
-    justifyContent: 'space-around',
   },
   streakItem: {
-    alignItems: 'center',
     flex: 1,
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.xs,
   },
   streakValue: {
+    fontFamily: fontFamily.mono,
     color: colors.white,
-    fontSize: fontSize.base,
-    fontWeight: fontWeight.heavy,
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.bold,
+    fontVariant: ['tabular-nums'],
+    lineHeight: 22,
+  },
+  streakValueCurrent: {
+    color: colors.hint.targetBorder,
+  },
+  streakValueWon: {
+    color: colors.felt.accent,
   },
   streakLabel: {
+    fontFamily: fontFamily.caption,
     color: colors.slate[400],
-    fontSize: fontSize.tiny,
+    fontSize: fontSize.caption,
     fontWeight: fontWeight.semibold,
-    marginTop: 2,
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: letterSpacing.wide,
+    lineHeight: 12,
   },
   streakDivider: {
     width: 1,
-    height: 28,
+    alignSelf: 'stretch',
     backgroundColor: colors.slate[700],
+  },
+  calendarSection: {
+    gap: spacing.md,
   },
   monthNavRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: spacing.sm,
+    gap: spacing.sm,
   },
   monthNavTitle: {
+    fontFamily: fontFamily.heading,
     color: colors.white,
-    fontSize: fontSize.base,
+    fontSize: fontSize.lg,
     fontWeight: fontWeight.bold,
+    flexShrink: 1,
   },
   monthNavActions: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
   },
-  navArrowBtn: {
-    width: 32,
-    height: 32,
-    backgroundColor: colors.slate[800],
+  todayBtn: {
+    minHeight: spacing.touchTarget,
+    paddingHorizontal: spacing.md,
     borderRadius: borderRadius.md,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.slate[700],
-  },
-  navArrowText: {
-    color: colors.white,
-    fontSize: fontSize.lg,
-    fontWeight: fontWeight.bold,
-    lineHeight: 20,
-  },
-  todayBtn: {
-    backgroundColor: colors.felt.surface,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: borderRadius.md,
   },
   todayBtnText: {
-    color: colors.felt.accent,
-    fontSize: fontSize.subtext,
+    fontFamily: fontFamily.label,
+    color: colors.hint.targetBorder,
+    fontSize: fontSize.sm,
     fontWeight: fontWeight.bold,
+  },
+  navArrowBtn: {
+    minWidth: spacing.touchTarget,
+    minHeight: spacing.touchTarget,
+    borderRadius: borderRadius.md,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  navArrowBtnDisabled: {
+    opacity: 0.5,
   },
   weekdaysRow: {
     flexDirection: 'row',
-    marginBottom: spacing.xs,
+    gap: spacing.xs,
+    paddingTop: spacing.xs,
   },
   weekdayText: {
     flex: 1,
     textAlign: 'center',
+    fontFamily: fontFamily.caption,
     color: colors.slate[400],
-    fontSize: fontSize.tiny,
-    fontWeight: fontWeight.bold,
+    fontSize: fontSize.caption,
+    fontWeight: fontWeight.semibold,
   },
   calendarGrid: {
+    gap: spacing.xs,
+  },
+  calendarWeekRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginBottom: spacing.md,
-    backgroundColor: colors.slate[900],
-    borderRadius: borderRadius.lg,
-    padding: spacing.xs,
-    borderWidth: 1,
-    borderColor: colors.slate[800],
+    gap: spacing.xs,
   },
   emptyDayCell: {
-    width: '14.28%',
-    aspectRatio: 1,
+    flex: 1,
+    minHeight: spacing.touchTarget,
   },
   dayCell: {
-    width: '14.28%',
-    aspectRatio: 1,
+    flex: 1,
+    minHeight: spacing.touchTarget,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: borderRadius.md,
-    position: 'relative',
+    borderRadius: borderRadius.lg,
+    borderWidth: 1,
+    borderColor: colors.transparent,
+    gap: spacing.xs,
   },
   dayCellCompleted: {
-    backgroundColor: colors.felt.surface,
+    backgroundColor: 'rgba(16, 185, 129, 0.15)',
+    borderWidth: 1,
+    borderColor: 'rgba(52, 211, 153, 0.4)',
+  },
+  dayCellToday: {
+    backgroundColor: colors.hint.targetBg,
+    borderWidth: 2,
+    borderColor: colors.hint.targetBorder,
   },
   dayCellSelected: {
     borderWidth: 2,
-    borderColor: colors.felt.accent,
-    backgroundColor: colors.slate[700],
+    borderColor: colors.card.selectedBorder,
   },
-  dayCellToday: {
-    borderWidth: 1,
-    borderColor: colors.action.info,
+  dayCellSelectedUncompleted: {
+    backgroundColor: colors.overlay.whiteFillLight,
   },
   dayCellFuture: {
-    opacity: 0.35,
+    borderColor: colors.transparent,
   },
   dayNumberText: {
-    color: colors.slate[300],
+    fontFamily: fontFamily.mono,
+    color: colors.white,
     fontSize: fontSize.sm,
     fontWeight: fontWeight.bold,
+    fontVariant: ['tabular-nums'],
+    lineHeight: 14,
   },
   dayNumberCompleted: {
-    color: colors.white,
-    fontWeight: fontWeight.heavy,
-  },
-  dayNumberSelected: {
-    color: colors.white,
-    fontWeight: fontWeight.heavy,
+    color: colors.felt.accent,
   },
   dayNumberFuture: {
-    color: colors.slate[500],
+    color: 'rgba(148, 163, 184, 0.4)',
   },
-  completedBadge: {
-    position: 'absolute',
-    top: 2,
-    right: 4,
-    color: colors.action.success,
-    fontSize: 10,
-    fontWeight: fontWeight.heavy,
-  },
-  todayDot: {
-    width: 4,
-    height: 4,
+  dayDot: {
+    width: 6,
+    height: 6,
     borderRadius: borderRadius.full,
-    backgroundColor: colors.action.info,
-    position: 'absolute',
-    bottom: 3,
   },
-  detailCard: {
-    backgroundColor: colors.slate[800],
-    borderRadius: borderRadius.xl,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.slate[700],
+  dayDotCompleted: {
+    backgroundColor: colors.action.successBorder,
   },
-  detailHeader: {
+  dayDotToday: {
+    backgroundColor: colors.hint.targetBorder,
+  },
+  legendRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xxl,
+    paddingTop: spacing.xs,
+  },
+  legendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  legendDot: {
+    width: 8,
+    height: 8,
+    borderRadius: borderRadius.full,
+  },
+  legendText: {
+    fontFamily: fontFamily.caption,
+    color: colors.slate[400],
+    fontSize: fontSize.caption,
+    fontWeight: fontWeight.semibold,
+  },
+  footer: {
+    paddingTop: spacing.xl,
+    borderTopWidth: 1,
+    borderTopColor: colors.slate[700],
+    gap: spacing.xl,
+  },
+  selectedSummaryRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: spacing.sm,
+    gap: spacing.md,
   },
-  detailTitleGroup: {
-    alignItems: 'center',
+  selectedDateGroup: {
+    flex: 1,
+    gap: spacing.xs,
   },
-  detailDateText: {
+  selectedDateLabel: {
+    fontFamily: fontFamily.body,
     color: colors.white,
-    fontSize: fontSize.base,
+    fontSize: fontSize.body,
     fontWeight: fontWeight.bold,
+    lineHeight: 18,
   },
-  detailSeedText: {
-    color: colors.felt.accent,
-    fontSize: fontSize.subtext,
-    fontFamily: 'monospace',
-    marginTop: 2,
-  },
-  dayNavArrow: {
-    width: 28,
-    height: 28,
-    backgroundColor: colors.slate[700],
-    borderRadius: borderRadius.sm,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  dayNavArrowText: {
-    color: colors.white,
-    fontSize: fontSize.base,
+  selectedSeedLabel: {
+    fontFamily: fontFamily.mono,
+    color: colors.slate[400],
+    fontSize: fontSize.caption,
     fontWeight: fontWeight.bold,
+    fontVariant: ['tabular-nums'],
   },
-  statusSection: {
-    alignItems: 'center',
-  },
-  statusBadgeCompleted: {
-    backgroundColor: colors.felt.surface,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 4,
+  statusPill: {
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.xs,
     borderRadius: borderRadius.full,
-    marginBottom: spacing.sm,
+    backgroundColor: colors.overlay.panelDark,
     borderWidth: 1,
-    borderColor: colors.action.successBorder,
+    borderColor: colors.slate[700],
   },
-  statusBadgeTextCompleted: {
-    color: colors.action.success,
-    fontSize: fontSize.subtext,
-    fontWeight: fontWeight.bold,
+  statusPillCompleted: {
+    borderColor: 'rgba(52, 211, 153, 0.4)',
   },
-  statusBadgeIncomplete: {
-    backgroundColor: colors.slate[700],
-    paddingHorizontal: spacing.md,
-    paddingVertical: 4,
-    borderRadius: borderRadius.full,
-    marginBottom: spacing.sm,
-  },
-  statusBadgeTextIncomplete: {
-    color: colors.slate[300],
-    fontSize: fontSize.subtext,
-    fontWeight: fontWeight.bold,
-  },
-  statusBadgeFuture: {
-    backgroundColor: colors.slate[700],
-    paddingHorizontal: spacing.md,
-    paddingVertical: 4,
-    borderRadius: borderRadius.full,
-    marginBottom: spacing.sm,
-  },
-  statusBadgeTextFuture: {
+  statusPillText: {
+    fontFamily: fontFamily.caption,
     color: colors.slate[400],
-    fontSize: fontSize.subtext,
-    fontWeight: fontWeight.bold,
+    fontSize: fontSize.caption,
+    fontWeight: fontWeight.semibold,
   },
-  futureSubtext: {
-    color: colors.slate[400],
-    fontSize: fontSize.subtext,
-    textAlign: 'center',
-    marginBottom: spacing.md,
+  statusPillTextCompleted: {
+    color: colors.felt.accent,
   },
-  incompleteSubtext: {
-    color: colors.slate[400],
-    fontSize: fontSize.subtext,
-    textAlign: 'center',
-    marginBottom: spacing.md,
-  },
-  detailMetricsRow: {
+  completedStatsRow: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    width: '100%',
-    backgroundColor: colors.slate[900],
+    alignItems: 'center',
+    backgroundColor: colors.overlay.panelDark,
     borderRadius: borderRadius.lg,
     paddingVertical: spacing.sm,
-    marginBottom: spacing.md,
   },
-  detailMetric: {
+  completedStatItem: {
+    flex: 1,
     alignItems: 'center',
+    gap: spacing.xxs,
   },
-  detailMetricLabel: {
-    color: colors.felt.textMuted,
-    fontSize: fontSize.tiny,
+  completedStatValue: {
+    fontFamily: fontFamily.mono,
+    color: colors.white,
+    fontSize: fontSize.body,
     fontWeight: fontWeight.bold,
-    letterSpacing: 0.5,
+    fontVariant: ['tabular-nums'],
   },
-  detailMetricValue: {
-    color: colors.white,
-    fontSize: fontSize.md,
-    fontWeight: fontWeight.heavy,
-    marginTop: 2,
+  completedStatLabel: {
+    fontFamily: fontFamily.caption,
+    color: colors.slate[400],
+    fontSize: fontSize.caption,
+    fontWeight: fontWeight.semibold,
+    textTransform: 'uppercase',
+    letterSpacing: letterSpacing.wide,
   },
-  replayBtn: {
-    backgroundColor: colors.action.primary,
-    paddingVertical: spacing.md,
-    borderRadius: borderRadius.lg,
-    width: '100%',
-    alignItems: 'center',
-  },
-  replayBtnText: {
-    color: colors.white,
-    fontSize: fontSize.base,
-    fontWeight: fontWeight.bold,
-  },
-  playBtn: {
-    backgroundColor: colors.action.success,
-    paddingVertical: spacing.md,
-    borderRadius: borderRadius.lg,
-    width: '100%',
-    alignItems: 'center',
-  },
-  playBtnText: {
-    color: colors.white,
-    fontSize: fontSize.base,
-    fontWeight: fontWeight.heavy,
-  },
-  playBtnDisabled: {
+  completedStatDivider: {
+    width: 1,
+    alignSelf: 'stretch',
     backgroundColor: colors.slate[700],
   },
-  playBtnTextDisabled: {
-    color: colors.slate[500],
-    fontSize: fontSize.base,
-    fontWeight: fontWeight.bold,
+  playChallengeBtn: {
+    width: '100%',
+    minHeight: spacing.touchTarget,
+    paddingHorizontal: spacing.xxl,
+    paddingVertical: spacing.md,
+    borderRadius: borderRadius.md,
+    backgroundColor: colors.action.primaryHover,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
   },
-  btnDisabled: {
-    opacity: 0.3,
+  playChallengeBtnPressed: {
+    backgroundColor: colors.action.primary,
+  },
+  playChallengeBtnDisabled: {
+    opacity: 0.4,
+  },
+  playChallengeLabel: {
+    fontFamily: fontFamily.label,
+    color: colors.white,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.bold,
   },
 });
