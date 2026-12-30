@@ -3,7 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Card, PileLocation } from '../engine/types';
 import { CardView } from './CardView';
 import { DraggableCard } from './DraggableCard';
-import { colors, borderRadius, fontWeight } from '../theme';
+import { borderRadius, colors, fontFamily, fontWeight, useGameTheme } from '../theme';
 
 export function calculateTableauOffsets(
   cards: Card[],
@@ -100,6 +100,7 @@ export const TableauColumn: React.FC<TableauColumnProps> = React.memo(({
   onDragMove,
   onDragEnd,
 }) => {
+  const { felt } = useGameTheme();
   const fromLocation: PileLocation = useMemo(() => ({ type: 'tableau', index: columnIndex }), [columnIndex]);
 
   const { offsets, columnHeight } = useMemo(() => {
@@ -122,7 +123,14 @@ export const TableauColumn: React.FC<TableauColumnProps> = React.memo(({
             isHintTargetColumn && styles.emptySlotHintTarget,
           ]}
         >
-          <Text style={[styles.emptyK, { fontSize: Math.floor(cardWidth * 0.4) }]}>K</Text>
+          <Text
+            style={[
+              styles.emptyK,
+              { fontSize: Math.floor(cardWidth * 0.38), color: felt.textMuted },
+            ]}
+          >
+            K
+          </Text>
         </TouchableOpacity>
       ) : (
         cards.map((card, idx) => {
@@ -161,6 +169,7 @@ export const TableauColumn: React.FC<TableauColumnProps> = React.memo(({
                     isSelected={isSelected}
                     isHintSource={isHintSource}
                     isHintTarget={isHintTarget}
+                    compactHeader={idx < cards.length - 1}
                   />
                 </DraggableCard>
               ) : (
@@ -191,15 +200,17 @@ const styles = StyleSheet.create({
   },
   emptySlot: {
     borderRadius: borderRadius.md,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: colors.overlay.whiteWatermark,
-    backgroundColor: colors.overlay.slotSubtleBg,
+    borderColor: colors.overlay.borderWhiteDashed,
+    backgroundColor: colors.overlay.slotDarkBg,
     justifyContent: 'center',
     alignItems: 'center',
   },
   emptyK: {
-    color: colors.overlay.borderWhiteMedium,
+    fontFamily: fontFamily.heading,
+    color: colors.felt.textMuted,
+    opacity: 0.5,
     fontWeight: fontWeight.bold,
   },
   emptySlotHintTarget: {

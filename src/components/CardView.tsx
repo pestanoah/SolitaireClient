@@ -1,7 +1,16 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Card, getCardColor, Rank, Suit } from '../engine/types';
-import { colors, borderRadius, fontSize, fontWeight, shadows, useGameTheme } from '../theme';
+import {
+  borderRadius,
+  colors,
+  fontFamily,
+  fontSize,
+  fontWeight,
+  shadows,
+  spacing,
+  useGameTheme,
+} from '../theme';
 
 interface CardViewProps {
   card: Card;
@@ -11,6 +20,8 @@ interface CardViewProps {
   isSelected?: boolean;
   isHintSource?: boolean;
   isHintTarget?: boolean;
+  /** Render rank + suit side-by-side in the top strip for buried face-up tableau cards. */
+  compactHeader?: boolean;
 }
 
 const SUIT_SYMBOLS: Record<Suit, string> = {
@@ -37,7 +48,16 @@ const RANK_LABELS: Record<Rank, string> = {
 };
 
 export const CardView: React.FC<CardViewProps> = React.memo(
-  ({ card, width, height, isDragging, isSelected, isHintSource, isHintTarget }) => {
+  ({
+    card,
+    width,
+    height,
+    isDragging,
+    isSelected,
+    isHintSource,
+    isHintTarget,
+    compactHeader = false,
+  }) => {
     const { cardBack, cardFace } = useGameTheme();
 
     if (!card.faceUp) {
@@ -57,7 +77,15 @@ export const CardView: React.FC<CardViewProps> = React.memo(
             isDragging && styles.dragging,
           ]}
         >
-          <View style={[styles.cardBackInner, { backgroundColor: cardBack.backInnerBg }]}>
+          <View
+            style={[
+              styles.cardBackInner,
+              {
+                backgroundColor: cardBack.backInnerBg,
+                borderColor: cardBack.backPatternBg,
+              },
+            ]}
+          >
             <View style={[styles.cardBackPattern, { backgroundColor: cardBack.backPatternBg }]}>
               <Text style={[styles.cardBackEmblem, { color: cardBack.backEmblem }]}>
                 {cardBack.emblemSymbol}
@@ -75,12 +103,57 @@ export const CardView: React.FC<CardViewProps> = React.memo(
     const suitSymbol = SUIT_SYMBOLS[card.suit];
     const rankLabel = RANK_LABELS[card.rank];
     const isTen = card.rank === 10;
-    const rankScale = isTen ? 0.32 : 0.38;
-    const rankFontSize = Math.max(isTen ? 12 : 13, Math.floor(width * rankScale));
-    const smallSuitSize = Math.max(8, Math.floor(width * 0.20));
-    const centerSymbolSize = Math.max(12, Math.floor(width * 0.36));
-    const rankLineHeight = Math.round(rankFontSize * 1.05);
-    const suitLineHeight = Math.round(smallSuitSize * 1.05);
+    const rankScale = isTen ? 0.29 : 0.33;
+    const rankFontSize = Math.max(isTen ? 11 : 12, Math.floor(width * rankScale));
+    const smallSuitSize = Math.max(9, Math.floor(width * 0.19));
+    const centerSymbolSize = Math.max(14, Math.floor(width * 0.33));
+    const rankLineHeight = Math.round(rankFontSize * 1.02);
+    const suitLineHeight = Math.round(smallSuitSize * 1.02);
+
+    if (compactHeader) {
+      return (
+        <View
+          style={[
+            styles.cardBase,
+            styles.cardFront,
+            {
+              width,
+              height,
+              backgroundColor: cardFace.frontBg,
+              borderColor: cardFace.border,
+            },
+            isSelected && styles.selected,
+            isHintSource && styles.hintSource,
+            isHintTarget && styles.hintTarget,
+            isDragging && styles.dragging,
+          ]}
+        >
+          <View style={styles.compactHeaderRow}>
+            <Text
+              style={[
+                styles.rankText,
+                {
+                  color: textColor,
+                  fontSize: rankFontSize,
+                  lineHeight: rankLineHeight,
+                  letterSpacing: isTen ? -0.8 : 0,
+                },
+              ]}
+            >
+              {rankLabel}
+            </Text>
+            <Text
+              style={[
+                styles.smallSuit,
+                { color: textColor, fontSize: smallSuitSize, lineHeight: suitLineHeight },
+              ]}
+            >
+              {suitSymbol}
+            </Text>
+          </View>
+        </View>
+      );
+    }
 
     return (
       <View
@@ -175,8 +248,8 @@ const styles = StyleSheet.create({
   cardFront: {
     backgroundColor: colors.card.frontBg,
     justifyContent: 'space-between',
-    paddingHorizontal: 3,
-    paddingVertical: 2,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 3,
   },
   cardBack: {
     backgroundColor: colors.card.backBg,
@@ -185,18 +258,18 @@ const styles = StyleSheet.create({
   },
   cardBackInner: {
     flex: 1,
-    borderRadius: borderRadius.sm,
-    borderWidth: 1.5,
-    borderColor: colors.overlay.borderWhiteHigh,
+    borderRadius: borderRadius.xs,
+    borderWidth: 1,
+    borderColor: colors.card.backPatternBg,
     backgroundColor: colors.card.backInnerBg,
     justifyContent: 'center',
     alignItems: 'center',
   },
   cardBackPattern: {
-    width: '80%',
-    height: '80%',
+    width: '78%',
+    height: '78%',
     borderWidth: 1,
-    borderColor: colors.overlay.borderWhiteMedium,
+    borderColor: colors.overlay.borderWhiteLight,
     borderRadius: borderRadius.xs,
     justifyContent: 'center',
     alignItems: 'center',
@@ -205,26 +278,34 @@ const styles = StyleSheet.create({
   cardBackEmblem: {
     color: colors.card.backEmblem,
     fontSize: fontSize.body,
-    opacity: 0.8,
+    opacity: 0.85,
+  },
+  compactHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    gap: 3,
   },
   cornerTopLeft: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     alignSelf: 'flex-start',
     gap: 0,
   },
   cornerBottomRight: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     alignSelf: 'flex-end',
     transform: [{ rotate: '180deg' }],
     gap: 0,
   },
   rankText: {
-    fontWeight: fontWeight.black,
-    textAlign: 'center',
+    fontFamily: fontFamily.label,
+    fontWeight: fontWeight.bold,
+    textAlign: 'left',
   },
   smallSuit: {
-    textAlign: 'center',
-    fontWeight: fontWeight.bold,
+    fontFamily: fontFamily.caption,
+    textAlign: 'left',
+    fontWeight: fontWeight.semibold,
   },
   centerContainer: {
     position: 'absolute',
@@ -237,7 +318,8 @@ const styles = StyleSheet.create({
     pointerEvents: 'none',
   },
   centerSymbol: {
-    opacity: 0.85,
+    fontFamily: fontFamily.heading,
+    opacity: 0.92,
   },
   selected: {
     borderColor: colors.card.selectedBorder,
@@ -246,16 +328,16 @@ const styles = StyleSheet.create({
   },
   hintSource: {
     borderColor: colors.hint.sourceBorder,
-    borderWidth: 2.5,
+    borderWidth: 2,
     ...shadows.cardHintSource,
   },
   hintTarget: {
     borderColor: colors.hint.targetBorder,
-    borderWidth: 2.5,
+    borderWidth: 2,
     ...shadows.cardHintTarget,
   },
   dragging: {
-    opacity: 0.85,
+    opacity: 0.9,
     ...shadows.cardDragging,
   },
 });

@@ -34,7 +34,7 @@ function findTextContaining(element: any, match: string): any {
   return null;
 }
 
-describe('GameHeader Winnable Button', () => {
+describe('GameHeader Component', () => {
   const baseProps = {
     score: 100,
     moves: 12,
@@ -61,8 +61,8 @@ describe('GameHeader Winnable Button', () => {
     return Component(props);
   }
 
-  describe('GameHeader Landscape Winnable Button', () => {
-    it('renders the Winnable? button in landscape mode', () => {
+  describe('GameHeader Landscape Mode', () => {
+    it('renders the Check button in landscape mode', () => {
       const onCheckWinnable = jest.fn();
       const tree = renderHeader({
         ...baseProps,
@@ -74,7 +74,7 @@ describe('GameHeader Winnable Button', () => {
       expect(btn).not.toBeNull();
       expect(btn.props.disabled).toBe(false);
 
-      const text = findTextContaining(btn, 'Winnable?');
+      const text = findTextContaining(btn, 'Check');
       expect(text).not.toBeNull();
 
       btn.props.onPress();
@@ -107,17 +107,47 @@ describe('GameHeader Winnable Button', () => {
       expect(btn).not.toBeNull();
       expect(btn.props.disabled).toBe(true);
     });
+
+    it('renders Daily button, streak count, date seed badge, and Rewards points badge in landscape', () => {
+      const onOpenDailyChallenge = jest.fn();
+      const onOpenRewards = jest.fn();
+      const tree = renderHeader({
+        ...baseProps,
+        isLandscape: true,
+        seed: '2026-10-22',
+        dailyStreak: 4,
+        points: 420,
+        onOpenDailyChallenge,
+        onOpenRewards,
+      });
+
+      const dailyBtn = findByAccessibilityLabel(tree, 'Open daily challenges');
+      expect(dailyBtn).not.toBeNull();
+      expect(findTextContaining(dailyBtn, 'Daily (4)')).not.toBeNull();
+      dailyBtn.props.onPress();
+      expect(onOpenDailyChallenge).toHaveBeenCalledTimes(1);
+
+      const badge = findByAccessibilityLabel(tree, 'Daily challenge: #2026-10-22. Tap to view calendar.');
+      expect(badge).not.toBeNull();
+      badge.props.onPress();
+      expect(onOpenDailyChallenge).toHaveBeenCalledTimes(2);
+
+      const pointsBtn = findByAccessibilityLabel(tree, 'Rewards shop: 420 points');
+      expect(pointsBtn).not.toBeNull();
+      expect(findTextContaining(pointsBtn, '420')).not.toBeNull();
+      pointsBtn.props.onPress();
+      expect(onOpenRewards).toHaveBeenCalledTimes(1);
+    });
   });
 
-  describe('GameHeader Portrait Top Bar', () => {
-    it('renders score, moves, formatted time, new game, stats, and settings buttons in portrait', () => {
-      const onNewGame = jest.fn();
+  describe('GameHeader Portrait Top HUD Bar', () => {
+    it('renders score, moves, formatted time, and borderless stats & settings icon buttons', () => {
       const onOpenStats = jest.fn();
       const onOpenSettings = jest.fn();
 
       const tree = renderHeader({
         ...baseProps,
-        onNewGame,
+        drawCount: 3,
         onOpenStats,
         onOpenSettings,
       });
@@ -125,11 +155,9 @@ describe('GameHeader Winnable Button', () => {
       expect(findTextContaining(tree, '100')).not.toBeNull();
       expect(findTextContaining(tree, '12')).not.toBeNull();
       expect(findTextContaining(tree, '01:05')).not.toBeNull();
-
-      const newGameBtn = findByAccessibilityLabel(tree, 'Deal new game');
-      expect(newGameBtn).not.toBeNull();
-      newGameBtn.props.onPress();
-      expect(onNewGame).toHaveBeenCalledTimes(1);
+      expect(findByAccessibilityLabel(tree, 'Draw mode: Draw 3. Tap to open settings.')).toBeNull();
+      expect(findByAccessibilityLabel(tree, 'Felt Theme Shop')).toBeNull();
+      expect(findByAccessibilityLabel(tree, 'Deal new game')).toBeNull();
 
       const statsBtn = findByAccessibilityLabel(tree, 'View statistics');
       expect(statsBtn).not.toBeNull();
@@ -141,74 +169,6 @@ describe('GameHeader Winnable Button', () => {
       settingsBtn.props.onPress();
       expect(onOpenSettings).toHaveBeenCalledTimes(1);
     });
-  });
-
-  it('renders Daily button and triggers onOpenDailyChallenge', () => {
-    const onOpenDailyChallenge = jest.fn();
-    const tree = renderHeader({
-      ...baseProps,
-      onOpenDailyChallenge,
-    });
-
-    const btn = findByAccessibilityLabel(tree, 'Open daily challenges');
-    expect(btn).not.toBeNull();
-    expect(findTextContaining(btn, 'Daily')).not.toBeNull();
-
-    btn.props.onPress();
-    expect(onOpenDailyChallenge).toHaveBeenCalledTimes(1);
-  });
-
-  it('displays streak count when dailyStreak is positive', () => {
-    const tree = renderHeader({
-      ...baseProps,
-      onOpenDailyChallenge: jest.fn(),
-      dailyStreak: 4,
-    });
-
-    const btn = findByAccessibilityLabel(tree, 'Open daily challenges');
-    expect(btn).not.toBeNull();
-    expect(findTextContaining(btn, 'Daily (4)')).not.toBeNull();
-  });
-
-  it('tapping Daily challenge seed badge opens daily challenge modal', () => {
-    const onOpenDailyChallenge = jest.fn();
-    const tree = renderHeader({
-      ...baseProps,
-      seed: '2026-10-22',
-      onOpenDailyChallenge,
-    });
-
-    const badge = findByAccessibilityLabel(tree, 'Daily challenge: #2026-10-22. Tap to view calendar.');
-    expect(badge).not.toBeNull();
-    badge.props.onPress();
-    expect(onOpenDailyChallenge).toHaveBeenCalledTimes(1);
-  });
-
-  it('renders Rewards shop points badge in portrait and landscape and calls onOpenRewards', () => {
-    const onOpenRewards = jest.fn();
-    const portraitTree = renderHeader({
-      ...baseProps,
-      isLandscape: false,
-      points: 420,
-      onOpenRewards,
-    });
-
-    const portraitBtn = findByAccessibilityLabel(portraitTree, 'Rewards shop: 420 points');
-    expect(portraitBtn).not.toBeNull();
-    expect(findTextContaining(portraitBtn, '420')).not.toBeNull();
-    portraitBtn.props.onPress();
-    expect(onOpenRewards).toHaveBeenCalledTimes(1);
-
-    const landscapeTree = renderHeader({
-      ...baseProps,
-      isLandscape: true,
-      points: 420,
-      onOpenRewards,
-    });
-    const landscapeBtn = findByAccessibilityLabel(landscapeTree, 'Rewards shop: 420 points');
-    expect(landscapeBtn).not.toBeNull();
-    landscapeBtn.props.onPress();
-    expect(onOpenRewards).toHaveBeenCalledTimes(2);
   });
 
   describe('Safe Area Inset and Layout Styling', () => {
@@ -249,62 +209,6 @@ describe('GameHeader Winnable Button', () => {
       expect(style).toBeDefined();
       expect(style.flexDirection).toBe('row');
       expect(style.paddingTop).toBe('calc(env(safe-area-inset-top, 20px) + 4px)');
-    });
-
-    it('splits context badges into a secondary row on narrow portrait screens (< 540px) to prevent clipping', () => {
-      jest
-        .spyOn(RN, 'useWindowDimensions')
-        .mockReturnValue({ width: 430, height: 932, scale: 2, fontScale: 1 });
-
-      const tree = renderHeader({
-        ...baseProps,
-        isLandscape: false,
-        seed: '10576',
-        dailyStreak: 4,
-        points: 1250,
-        onOpenSeed: jest.fn(),
-        onOpenDailyChallenge: jest.fn(),
-        onOpenRewards: jest.fn(),
-      });
-
-      const rows = React.Children.toArray(tree.props.children).filter(Boolean);
-      expect(rows).toHaveLength(2);
-      // Top row has core system actions (Stats, Settings, New Game)
-      expect(findByAccessibilityLabel(rows[0], 'Deal new game')).not.toBeNull();
-      expect(findByAccessibilityLabel(rows[0], 'Open settings')).not.toBeNull();
-      expect(findByAccessibilityLabel(rows[0], 'View statistics')).not.toBeNull();
-      // Secondary row holds context badges (Seed, Daily, Rewards points)
-      expect(findByAccessibilityLabel(rows[1], 'Seed: 10576. Tap to manage seed.')).not.toBeNull();
-      expect(findByAccessibilityLabel(rows[1], 'Open daily challenges')).not.toBeNull();
-      expect(findByAccessibilityLabel(rows[1], 'Rewards shop: 1250 points')).not.toBeNull();
-    });
-
-    it('keeps all portrait controls on a single row on wide portrait screens (>= 540px)', () => {
-      jest
-        .spyOn(RN, 'useWindowDimensions')
-        .mockReturnValue({ width: 600, height: 900, scale: 2, fontScale: 1 });
-
-      const tree = renderHeader({
-        ...baseProps,
-        isLandscape: false,
-        seed: '10576',
-        dailyStreak: 4,
-        points: 1250,
-        onOpenSeed: jest.fn(),
-        onOpenDailyChallenge: jest.fn(),
-        onOpenRewards: jest.fn(),
-      });
-
-      const rows = React.Children.toArray(tree.props.children).filter(Boolean);
-      expect(rows).toHaveLength(1);
-      expect(findByAccessibilityLabel(rows[0], 'Deal new game')).not.toBeNull();
-      expect(findByAccessibilityLabel(rows[0], 'Seed: 10576. Tap to manage seed.')).not.toBeNull();
-      expect(findByAccessibilityLabel(rows[0], 'Rewards shop: 1250 points')).not.toBeNull();
-
-      // Restore default mock dimensions for any subsequent tests
-      jest
-        .spyOn(RN, 'useWindowDimensions')
-        .mockReturnValue({ width: 375, height: 667, scale: 2, fontScale: 1 });
     });
   });
 });

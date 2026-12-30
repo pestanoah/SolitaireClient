@@ -3,7 +3,17 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Card, PileLocation } from '../engine/types';
 import { CardView } from './CardView';
 import { DraggableCard } from './DraggableCard';
-import { colors, spacing, borderRadius, fontSize, fontWeight, shadows } from '../theme';
+import {
+  borderRadius,
+  colors,
+  fontFamily,
+  fontSize,
+  fontWeight,
+  shadows,
+  spacing,
+  useGameTheme,
+} from '../theme';
+import { Icon } from './Icon';
 
 interface StockWasteProps {
   stock: Card[];
@@ -54,6 +64,7 @@ export const StockWaste: React.FC<StockWasteProps> = React.memo(({
   onStockLayout,
   onWasteLayout,
 }) => {
+  const { felt } = useGameTheme();
   const hasStock = stock.length > 0;
   const hasWaste = waste.length > 0;
 
@@ -113,8 +124,14 @@ export const StockWaste: React.FC<StockWasteProps> = React.memo(({
               </View>
             ) : (
               <>
-                <Text style={styles.recycleIcon}>↺</Text>
-                {hasWaste && <Text style={styles.recycleSubtext}>Reset</Text>}
+                <Icon
+                  name="refresh"
+                  size={Math.max(16, Math.min(24, Math.floor(cardWidth * 0.42)))}
+                  color={felt.textMuted}
+                />
+                {hasWaste && (
+                  <Text style={[styles.recycleSubtext, { color: felt.textMuted }]}>Reset</Text>
+                )}
               </>
             )}
           </View>
@@ -216,12 +233,13 @@ const styles = StyleSheet.create({
   },
   emptyStock: {
     borderRadius: borderRadius.md,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: colors.overlay.borderWhiteStrong,
-    backgroundColor: colors.overlay.slotBg,
+    borderColor: colors.overlay.borderWhiteDashed,
+    backgroundColor: colors.overlay.slotDarkBg,
     justifyContent: 'center',
     alignItems: 'center',
+    gap: spacing.xxs,
   },
   idleStock: {
     alignItems: 'center',
@@ -232,20 +250,21 @@ const styles = StyleSheet.create({
     fontSize: 22,
   },
   idleStockText: {
+    fontFamily: fontFamily.caption,
     color: 'rgba(255, 255, 255, 0.8)',
     fontSize: fontSize.caption,
     marginTop: spacing.xxs,
     fontWeight: fontWeight.bold,
   },
   recycleIcon: {
-    color: 'rgba(255, 255, 255, 0.7)',
-    fontSize: 24,
-    fontWeight: 'bold',
+    color: colors.felt.textMuted,
+    fontSize: 22,
+    fontWeight: fontWeight.bold,
   },
   recycleSubtext: {
-    color: 'rgba(255, 255, 255, 0.6)',
+    fontFamily: fontFamily.caption,
+    color: colors.felt.textMuted,
     fontSize: fontSize.caption,
-    marginTop: spacing.xxs,
     fontWeight: fontWeight.semibold,
   },
   badge: {
@@ -253,16 +272,18 @@ const styles = StyleSheet.create({
     bottom: -6,
     right: -6,
     backgroundColor: colors.slate[900],
-    borderRadius: borderRadius.xl,
+    borderRadius: borderRadius.full,
     paddingHorizontal: 5,
     paddingVertical: 1,
     borderWidth: 1,
     borderColor: colors.card.backBorder,
   },
   badgeText: {
+    fontFamily: fontFamily.mono,
     color: colors.white,
     fontSize: fontSize.caption,
     fontWeight: fontWeight.bold,
+    fontVariant: ['tabular-nums'],
   },
   wasteArea: {
     position: 'relative',
@@ -277,7 +298,7 @@ const styles = StyleSheet.create({
     left: 0,
     borderRadius: borderRadius.md,
     borderWidth: 1,
-    borderColor: colors.overlay.borderWhiteSubtle,
+    borderColor: colors.overlay.borderWhiteLight,
     backgroundColor: colors.overlay.slotFaintBg,
   },
   stockHintSource: {

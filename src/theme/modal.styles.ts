@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { colors } from './colors';
 import { borderRadius, spacing } from './spacing';
-import { fontSize, fontWeight } from './typography';
+import { fontFamily, fontSize, fontWeight } from './typography';
 
 /**
  * Extra vertical bleed added below the modal backdrop's layout viewport edge
@@ -66,16 +66,18 @@ export const modalStyles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   title: {
+    fontFamily: fontFamily.title,
     color: colors.white,
     fontSize: fontSize.title,
-    fontWeight: fontWeight.black,
+    fontWeight: fontWeight.bold,
     letterSpacing: 0.5,
     textAlign: 'center',
   },
   titleMedium: {
+    fontFamily: fontFamily.heading,
     color: colors.white,
     fontSize: fontSize.lg,
-    fontWeight: fontWeight.heavy,
+    fontWeight: fontWeight.bold,
     marginBottom: spacing.md,
     textAlign: 'center',
   },
@@ -95,11 +97,14 @@ export const modalStyles = StyleSheet.create({
     flex: 1,
   },
   statValue: {
+    fontFamily: fontFamily.mono,
     color: colors.white,
     fontSize: fontSize.lg,
-    fontWeight: fontWeight.heavy,
+    fontWeight: fontWeight.bold,
+    fontVariant: ['tabular-nums'],
   },
   statLabel: {
+    fontFamily: fontFamily.caption,
     color: colors.slate[400],
     fontSize: fontSize.subtext,
     marginTop: spacing.xs,

@@ -11,6 +11,7 @@ export const spacing = {
   section: 24,
   modalPadding: 28,
   bottomBarPadding: 40,
+  touchTarget: 44,
 } as const;
 
 export const borderRadius = {

@@ -1,6 +1,15 @@
 import React from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, spacing, borderRadius, fontSize, fontWeight, useGameTheme } from '../theme';
+import {
+  borderRadius,
+  colors,
+  fontFamily,
+  fontSize,
+  fontWeight,
+  spacing,
+  useGameTheme,
+} from '../theme';
+import { Icon } from './Icon';
 
 export interface BottomBarProps {
   canUndo: boolean;
@@ -39,124 +48,158 @@ export const BottomBar: React.FC<BottomBarProps> = ({
         styles.bottomBar,
         {
           backgroundColor: felt.background,
-          borderTopColor: felt.border,
+          borderTopColor: colors.overlay.borderWhiteLight,
           paddingBottom: safePaddingBottom,
         } as any,
       ]}
     >
-      <Pressable
-        disabled={!canUndo}
-        onPress={onUndo}
-        style={({ pressed }) => [
-          styles.actionBtn,
-          !canUndo && styles.btnDisabled,
-          pressed && canUndo && styles.btnPressed,
-        ]}
-        accessibilityLabel="Undo move"
-        accessibilityRole="button"
-      >
-        <Text style={[styles.actionBtnText, !canUndo && styles.textDisabled]}>Undo</Text>
-      </Pressable>
+      <View style={styles.barScrim} pointerEvents="none" />
 
-      {onHint && (
+      <View style={styles.navRow}>
         <Pressable
-          disabled={!canHint}
-          onPress={onHint}
+          disabled={!canUndo}
+          onPress={onUndo}
           style={({ pressed }) => [
             styles.actionBtn,
-            !canHint && styles.btnDisabled,
-            pressed && canHint && styles.btnPressed,
+            !canUndo && styles.btnDisabled,
+            pressed && canUndo && styles.btnPressed,
           ]}
-          accessibilityLabel="Show hint"
+          accessibilityLabel="Undo move"
           accessibilityRole="button"
         >
-          <Text style={[styles.actionBtnText, !canHint && styles.textDisabled]}>Hint</Text>
-        </Pressable>
-      )}
-
-      {onCheckWinnable && (
-        <Pressable
-          disabled={!canCheckWinnable || isCheckingWinnable}
-          onPress={onCheckWinnable}
-          style={({ pressed }) => [
-            styles.actionBtn,
-            (!canCheckWinnable || isCheckingWinnable) && styles.btnDisabled,
-            pressed && canCheckWinnable && !isCheckingWinnable && styles.btnPressed,
-          ]}
-          accessibilityLabel={
-            isCheckingWinnable ? 'Checking winnability' : 'Check if game is winnable'
-          }
-          accessibilityRole="button"
-        >
-          <Text
-            style={[
-              styles.actionBtnText,
-              (!canCheckWinnable || isCheckingWinnable) && styles.textDisabled,
-            ]}
-            numberOfLines={1}
-          >
-            {isCheckingWinnable ? 'Checking…' : 'Winnable?'}
+          <Icon name="undo" size={14} color={canUndo ? colors.white : colors.slate[400]} />
+          <Text style={[styles.actionBtnText, !canUndo && styles.textDisabled]} numberOfLines={1}>
+            Undo
           </Text>
         </Pressable>
-      )}
 
-      {onGiveUp && (
-        <Pressable
-          disabled={!canGiveUp}
-          onPress={onGiveUp}
-          style={({ pressed }) => [
-            styles.actionBtn,
-            !canGiveUp && styles.btnDisabled,
-            pressed && canGiveUp && styles.btnPressed,
-          ]}
-          accessibilityLabel="Give up game"
-          accessibilityRole="button"
-        >
-          <Text style={[styles.actionBtnText, !canGiveUp && styles.textDisabled]}>Give Up</Text>
-        </Pressable>
-      )}
+        {onHint && (
+          <Pressable
+            disabled={!canHint}
+            onPress={onHint}
+            style={({ pressed }) => [
+              styles.actionBtn,
+              !canHint && styles.btnDisabled,
+              pressed && canHint && styles.btnPressed,
+            ]}
+            accessibilityLabel="Show hint"
+            accessibilityRole="button"
+          >
+            <Icon
+              name="lightbulb"
+              size={14}
+              color={canHint ? colors.hint.sourceBorder : colors.slate[400]}
+            />
+            <Text style={[styles.actionBtnText, !canHint && styles.textDisabled]} numberOfLines={1}>
+              Hint
+            </Text>
+          </Pressable>
+        )}
+
+        {onCheckWinnable && (
+          <Pressable
+            disabled={!canCheckWinnable || isCheckingWinnable}
+            onPress={onCheckWinnable}
+            style={({ pressed }) => [
+              styles.actionBtn,
+              (!canCheckWinnable || isCheckingWinnable) && styles.btnDisabled,
+              pressed && canCheckWinnable && !isCheckingWinnable && styles.btnPressed,
+            ]}
+            accessibilityLabel={
+              isCheckingWinnable ? 'Checking winnability' : 'Check if game is winnable'
+            }
+            accessibilityRole="button"
+          >
+            <Text
+              style={[
+                styles.actionBtnText,
+                (!canCheckWinnable || isCheckingWinnable) && styles.textDisabled,
+              ]}
+              numberOfLines={1}
+            >
+              {isCheckingWinnable ? 'Checking…' : 'Check'}
+            </Text>
+          </Pressable>
+        )}
+
+        {onGiveUp && (
+          <Pressable
+            disabled={!canGiveUp}
+            onPress={onGiveUp}
+            style={({ pressed }) => [
+              styles.actionBtn,
+              styles.destructiveBtn,
+              !canGiveUp && styles.btnDisabled,
+              pressed && canGiveUp && styles.destructivePressed,
+            ]}
+            accessibilityLabel="Give up game"
+            accessibilityRole="button"
+          >
+            <Text style={styles.actionBtnText} numberOfLines={1}>
+              Give Up
+            </Text>
+          </Pressable>
+        )}
+      </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
   bottomBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
     backgroundColor: colors.felt.background,
     borderTopWidth: 1,
-    borderTopColor: colors.felt.border,
+    borderTopColor: colors.overlay.borderWhiteLight,
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
     paddingBottom: spacing.sm,
-    gap: spacing.sm,
-    minHeight: 52,
+  },
+  barScrim: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: colors.overlay.hudScrim,
+  },
+  navRow: {
+    width: '100%',
+    maxWidth: 768,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.xs,
   },
   actionBtn: {
     flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.overlay.whiteFillSubtle,
+    backgroundColor: colors.overlay.whiteFillMedium,
     borderWidth: 1,
     borderColor: colors.overlay.borderWhiteMedium,
     borderRadius: borderRadius.md,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.xs,
     paddingHorizontal: spacing.xs,
-    minHeight: 44,
+    gap: spacing.xs,
+    minHeight: spacing.touchTarget,
+  },
+  destructiveBtn: {
+    backgroundColor: colors.action.destructiveMuted,
+    borderColor: colors.action.destructiveMutedBorder,
   },
   btnPressed: {
-    opacity: 0.7,
-    backgroundColor: colors.overlay.panelMedium,
+    backgroundColor: colors.overlay.whiteFillHover,
+  },
+  destructivePressed: {
+    backgroundColor: colors.action.destructiveMutedPressed,
   },
   btnDisabled: {
     opacity: 0.4,
   },
   actionBtnText: {
+    fontFamily: fontFamily.label,
     color: colors.white,
     fontSize: fontSize.sm,
     fontWeight: fontWeight.bold,
-    lineHeight: 18,
+    lineHeight: 16,
     textAlign: 'center',
   },
   textDisabled: {

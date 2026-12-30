@@ -17,11 +17,13 @@ import {
 import {
   borderRadius,
   colors,
+  fontFamily,
   fontSize,
   fontWeight,
   modalStyles,
   spacing,
 } from '../theme';
+import { Icon } from './Icon';
 
 export interface RewardsModalProps {
   visible: boolean;
@@ -188,14 +190,14 @@ export const RewardsModal: React.FC<RewardsModalProps> = ({
               accessibilityLabel="Close rewards shop"
               accessibilityRole="button"
             >
-              <Text style={styles.closeIcon}>✕</Text>
+              <Icon name="close" size={20} color={colors.white} />
             </TouchableOpacity>
           </View>
 
           {/* Points Balance Banner */}
           <View style={styles.pointsBanner}>
             <View style={styles.pointsBalanceGroup}>
-              <Text style={styles.pointsCoinIcon}>🪙</Text>
+              <Icon name="toll" size={22} color={colors.hint.sourceBorder} />
               <View>
                 <Text style={styles.pointsBalanceValue}>{rewardsState.points}</Text>
                 <Text style={styles.pointsBalanceLabel}>Available Points</Text>
@@ -338,38 +340,43 @@ export const RewardsModal: React.FC<RewardsModalProps> = ({
 
 const styles = StyleSheet.create({
   modalCard: {
-    maxWidth: 430,
+    maxWidth: 400,
     maxHeight: '90%',
     alignItems: 'stretch',
-    padding: spacing.xl,
-    borderRadius: borderRadius.modalLg,
+    padding: spacing.section,
+    borderRadius: borderRadius.modal,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.md,
+    alignItems: 'flex-start',
+    marginBottom: spacing.xxl,
+    gap: spacing.md,
   },
   title: {
+    fontFamily: fontFamily.heading,
     color: colors.white,
-    fontSize: fontSize.xl,
-    fontWeight: fontWeight.heavy,
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.bold,
   },
   subtitle: {
+    fontFamily: fontFamily.body,
     color: colors.slate[400],
-    fontSize: fontSize.subtext,
-    marginTop: 2,
+    fontSize: fontSize.body,
+    marginTop: spacing.xs,
   },
   closeIconBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: borderRadius.full,
-    backgroundColor: colors.slate[800],
+    minWidth: spacing.touchTarget,
+    minHeight: spacing.touchTarget,
+    borderRadius: borderRadius.md,
+    backgroundColor: colors.overlay.whiteFillLight,
+    borderWidth: 1,
+    borderColor: colors.overlay.borderWhiteLight,
     justifyContent: 'center',
     alignItems: 'center',
   },
   closeIcon: {
-    color: colors.slate[400],
+    color: colors.white,
     fontSize: fontSize.base,
     fontWeight: fontWeight.bold,
   },
@@ -643,15 +650,19 @@ const styles = StyleSheet.create({
     color: colors.slate[400],
   },
   doneBtn: {
-    backgroundColor: colors.action.primary,
+    backgroundColor: colors.action.primaryHover,
+    minHeight: spacing.touchTarget,
     paddingVertical: spacing.md,
-    borderRadius: borderRadius.lg,
+    paddingHorizontal: spacing.xxl,
+    borderRadius: borderRadius.md,
     width: '100%',
     alignItems: 'center',
+    justifyContent: 'center',
   },
   doneBtnText: {
+    fontFamily: fontFamily.label,
     color: colors.white,
-    fontSize: fontSize.base,
+    fontSize: fontSize.sm,
     fontWeight: fontWeight.bold,
   },
 });

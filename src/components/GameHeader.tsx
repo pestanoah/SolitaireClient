@@ -1,13 +1,23 @@
 import React from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { isDateSeed } from '../engine/deck';
-import { colors, spacing, borderRadius, fontSize, fontWeight, letterSpacing, useGameTheme } from '../theme';
+import {
+  borderRadius,
+  colors,
+  fontFamily,
+  fontSize,
+  fontWeight,
+  letterSpacing,
+  spacing,
+  useGameTheme,
+} from '../theme';
+import { Icon } from './Icon';
 
 interface GameHeaderProps {
   score: number;
   moves: number;
   elapsedSeconds: number;
-  drawCount: 1 | 3;
+  drawCount?: 1 | 3;
   canUndo: boolean;
   canHint?: boolean;
   canGiveUp?: boolean;
@@ -37,13 +47,11 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
   score,
   moves,
   elapsedSeconds,
-  drawCount,
   canUndo,
   canHint = true,
   canGiveUp = false,
   canCheckWinnable = true,
   isCheckingWinnable = false,
-  soundEnabled = true,
   isLandscape,
   seed,
   dailyStreak,
@@ -60,11 +68,11 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
   onOpenDailyChallenge,
   onOpenRewards,
   onToggleDrawCount,
-  onToggleSound,
 }) => {
   const { felt } = useGameTheme();
   const { width, height } = useWindowDimensions();
   const isLand = isLandscape !== undefined ? isLandscape : width > height;
+  const isNarrow = width < 360;
   const minutes = Math.floor(elapsedSeconds / 60);
   const seconds = elapsedSeconds % 60;
   const timeFormatted = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
@@ -91,10 +99,12 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
           {
             paddingTop: safePaddingTop,
             backgroundColor: felt.background,
-            borderBottomColor: felt.border,
+            borderBottomColor: colors.overlay.borderWhiteLight,
           } as any,
         ]}
       >
+        <View style={styles.hudScrim} pointerEvents="none" />
+
         {/* Metrics Row (Landscape) */}
         <View style={styles.metricsGroupLandscape}>
           <View style={styles.compactMetric}>
@@ -112,19 +122,10 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
             <Text style={styles.compactMetricValue}>{timeFormatted}</Text>
           </View>
 
-          <Pressable
-            onPress={handleOpenSettings}
-            style={({ pressed }) => [styles.modeBadgeLandscape, pressed && { opacity: 0.7 }]}
-            accessibilityLabel={`Draw mode: Draw ${drawCount}. Tap to open settings.`}
-            accessibilityRole="button"
-          >
-            <Text style={styles.modeValueLandscape}>Draw {drawCount}</Text>
-          </Pressable>
-
           {seed && (onOpenDailyChallenge || onOpenSeed) && (
             <Pressable
               onPress={isDateSeed(seed) && onOpenDailyChallenge ? onOpenDailyChallenge : onOpenSeed}
-              style={({ pressed }) => [styles.modeBadgeLandscape, pressed && { opacity: 0.7 }]}
+              style={({ pressed }) => [styles.modeBadgeLandscape, pressed && styles.btnPressed]}
               accessibilityLabel={
                 isDateSeed(seed)
                   ? `Daily challenge: #${seed}. Tap to view calendar.`
@@ -132,7 +133,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
               }
               accessibilityRole="button"
             >
-              <Text style={styles.modeValueLandscape}>
+              <Text style={[styles.modeValueLandscape, styles.seedMono, { color: felt.textMuted }]}>
                 {isDateSeed(seed)
                   ? `Daily #${seed}`
                   : `#${seed.length > 7 ? `${seed.slice(0, 6)}…` : seed}`}
@@ -149,11 +150,12 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
             style={({ pressed }) => [
               styles.actionBtnLandscape,
               !canUndo && styles.btnDisabled,
-              pressed && canUndo && { opacity: 0.7 },
+              pressed && canUndo && styles.btnPressed,
             ]}
             accessibilityLabel="Undo move"
             accessibilityRole="button"
           >
+            <Icon name="undo" size={13} color={canUndo ? colors.white : colors.slate[400]} />
             <Text style={[styles.actionBtnTextLandscape, !canUndo && styles.btnTextDisabled]}>
               Undo
             </Text>
@@ -166,11 +168,16 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
               style={({ pressed }) => [
                 styles.actionBtnLandscape,
                 !canHint && styles.btnDisabled,
-                pressed && canHint && { opacity: 0.7 },
+                pressed && canHint && styles.btnPressed,
               ]}
               accessibilityLabel="Show hint"
               accessibilityRole="button"
             >
+              <Icon
+                name="lightbulb"
+                size={13}
+                color={canHint ? colors.hint.sourceBorder : colors.slate[400]}
+              />
               <Text style={[styles.actionBtnTextLandscape, !canHint && styles.btnTextDisabled]}>
                 Hint
               </Text>
@@ -184,9 +191,11 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
               style={({ pressed }) => [
                 styles.actionBtnLandscape,
                 (!canCheckWinnable || isCheckingWinnable) && styles.btnDisabled,
-                pressed && canCheckWinnable && !isCheckingWinnable && { opacity: 0.7 },
+                pressed && canCheckWinnable && !isCheckingWinnable && styles.btnPressed,
               ]}
-              accessibilityLabel={isCheckingWinnable ? 'Checking winnability' : 'Check if game is winnable'}
+              accessibilityLabel={
+                isCheckingWinnable ? 'Checking winnability' : 'Check if game is winnable'
+              }
               accessibilityRole="button"
             >
               <Text
@@ -196,7 +205,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
                 ]}
                 numberOfLines={1}
               >
-                {isCheckingWinnable ? 'Checking…' : 'Winnable?'}
+                {isCheckingWinnable ? 'Checking…' : 'Check'}
               </Text>
             </Pressable>
           )}
@@ -206,7 +215,8 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
               onPress={onGiveUp}
               style={({ pressed }) => [
                 styles.actionBtnLandscape,
-                pressed && { opacity: 0.7 },
+                styles.destructiveBtnLandscape,
+                pressed && styles.btnPressed,
               ]}
               accessibilityLabel="Give up game"
               accessibilityRole="button"
@@ -218,7 +228,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
           {onOpenSeed && (
             <Pressable
               onPress={onOpenSeed}
-              style={({ pressed }) => [styles.actionBtnLandscape, pressed && { opacity: 0.7 }]}
+              style={({ pressed }) => [styles.actionBtnLandscape, pressed && styles.btnPressed]}
               accessibilityLabel="Manage seed and sharing"
               accessibilityRole="button"
             >
@@ -229,10 +239,11 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
           {onOpenDailyChallenge && (
             <Pressable
               onPress={onOpenDailyChallenge}
-              style={({ pressed }) => [styles.actionBtnLandscape, pressed && { opacity: 0.7 }]}
+              style={({ pressed }) => [styles.actionBtnLandscape, pressed && styles.btnPressed]}
               accessibilityLabel="Open daily challenges"
               accessibilityRole="button"
             >
+              <View style={[styles.dailyDotSmall, { backgroundColor: felt.accent }]} />
               <Text style={styles.actionBtnTextLandscape}>
                 {dailyStreak && dailyStreak > 0 ? `Daily (${dailyStreak})` : 'Daily'}
               </Text>
@@ -245,22 +256,27 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
               style={({ pressed }) => [
                 styles.actionBtnLandscape,
                 styles.pointsBtnLandscape,
-                pressed && { opacity: 0.7 },
+                {
+                  backgroundColor: felt.banner,
+                  borderColor: felt.bannerBorder,
+                },
+                pressed && styles.btnPressed,
               ]}
               accessibilityLabel={`Rewards shop: ${points ?? 0} points`}
               accessibilityRole="button"
             >
-              <Text style={styles.pointsBtnTextLandscape}>{`🪙 ${points ?? 0}`}</Text>
+              <Icon name="toll" size={13} color={colors.hint.sourceBorder} />
+              <Text style={styles.pointsBtnTextLandscape}>{points ?? 0}</Text>
             </Pressable>
           )}
 
           <Pressable
             onPress={onOpenStats}
-            style={({ pressed }) => [styles.actionBtnLandscape, pressed && { opacity: 0.7 }]}
+            style={({ pressed }) => [styles.actionBtnLandscape, pressed && styles.btnPressed]}
             accessibilityLabel="View statistics"
             accessibilityRole="button"
           >
-            <Text style={styles.actionBtnTextLandscape}>Stats</Text>
+            <Icon name="bar_chart" size={14} color={colors.white} />
           </Pressable>
 
           <Pressable
@@ -268,12 +284,12 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
             style={({ pressed }) => [
               styles.actionBtnLandscape,
               styles.settingsBtnLandscape,
-              pressed && { opacity: 0.7 },
+              pressed && styles.btnPressed,
             ]}
             accessibilityLabel="Open settings"
             accessibilityRole="button"
           >
-            <Text style={styles.actionBtnTextLandscape}>⚙️</Text>
+            <Icon name="settings" size={14} color={colors.white} />
           </Pressable>
 
           <Pressable
@@ -282,7 +298,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
               styles.actionBtnLandscape,
               styles.newGameBtnLandscape,
               { backgroundColor: felt.surface },
-              pressed && { opacity: 0.7 },
+              pressed && styles.btnPressed,
             ]}
             accessibilityLabel="Deal new game"
             accessibilityRole="button"
@@ -294,138 +310,6 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
     );
   }
 
-  const isCompactPortrait = width < 540;
-  const showModeBadge = !seed;
-  const showDailyBtn = Boolean(onOpenDailyChallenge && (!seed || !isDateSeed(seed)));
-
-  const renderContextBadges = (compactRow: boolean) => (
-    <>
-      {seed && (onOpenDailyChallenge || onOpenSeed) && (
-        <Pressable
-          onPress={isDateSeed(seed) && onOpenDailyChallenge ? onOpenDailyChallenge : onOpenSeed}
-          style={({ pressed }) => [
-            styles.seedBadgePortrait,
-            compactRow && styles.badgeInlineCompact,
-            pressed && { opacity: 0.7 },
-          ]}
-          accessibilityLabel={
-            isDateSeed(seed)
-              ? `Daily challenge: #${seed}. Tap to view calendar.`
-              : `Seed: ${seed}. Tap to manage seed.`
-          }
-          accessibilityRole="button"
-        >
-          <Text style={[styles.seedBadgeLabelPortrait, { color: felt.accent }]}>
-            {isDateSeed(seed) ? 'DAILY' : 'SEED'}
-          </Text>
-          <Text style={styles.seedBadgeValuePortrait} numberOfLines={1}>
-            #{seed.length > 7 ? `${seed.slice(0, 6)}…` : seed}
-          </Text>
-        </Pressable>
-      )}
-
-      {showModeBadge && (
-        <Pressable
-          onPress={handleOpenSettings}
-          style={({ pressed }) => [
-            styles.modeBadgePortrait,
-            compactRow && styles.badgeInlineCompact,
-            pressed && { opacity: 0.7 },
-          ]}
-          accessibilityLabel={`Draw mode: Draw ${drawCount}. Tap to open settings.`}
-          accessibilityRole="button"
-        >
-          <Text style={[styles.modeLabelPortrait, { color: felt.accent }]}>MODE</Text>
-          <Text style={styles.modeValuePortrait}>Draw {drawCount}</Text>
-        </Pressable>
-      )}
-
-      {showDailyBtn && onOpenDailyChallenge && (
-        <Pressable
-          onPress={onOpenDailyChallenge}
-          style={({ pressed }) => [
-            styles.actionBtnPortrait,
-            compactRow && styles.subRowBtnCompact,
-            pressed && { opacity: 0.7 },
-          ]}
-          accessibilityLabel="Open daily challenges"
-          accessibilityRole="button"
-        >
-          <Text style={styles.actionBtnTextPortrait} numberOfLines={1}>
-            {dailyStreak && dailyStreak > 0 ? `Daily (${dailyStreak})` : 'Daily'}
-          </Text>
-        </Pressable>
-      )}
-    </>
-  );
-
-  const renderRewardsBadge = (compactRow: boolean) =>
-    onOpenRewards ? (
-      <Pressable
-        onPress={onOpenRewards}
-        style={({ pressed }) => [
-          styles.actionBtnPortrait,
-          styles.pointsBtnPortrait,
-          compactRow && styles.subRowBtnCompact,
-          compactRow && styles.pointsBtnRightAligned,
-          pressed && { opacity: 0.7 },
-        ]}
-        accessibilityLabel={`Rewards shop: ${points ?? 0} points`}
-        accessibilityRole="button"
-      >
-        <Text style={styles.pointsBtnTextPortrait} numberOfLines={1}>{`🪙 ${points ?? 0}`}</Text>
-      </Pressable>
-    ) : null;
-
-  const renderSystemButtons = () => (
-    <>
-      <Pressable
-        onPress={onOpenStats}
-        style={({ pressed }) => [styles.actionBtnPortrait, pressed && { opacity: 0.7 }]}
-        accessibilityLabel="View statistics"
-        accessibilityRole="button"
-      >
-        <Text style={styles.actionBtnTextPortrait} numberOfLines={1}>Stats</Text>
-      </Pressable>
-
-      <Pressable
-        onPress={handleOpenSettings}
-        style={({ pressed }) => [
-          styles.actionBtnPortrait,
-          styles.settingsBtnPortrait,
-          pressed && { opacity: 0.7 },
-        ]}
-        accessibilityLabel="Open settings"
-        accessibilityRole="button"
-      >
-        <Text style={styles.actionBtnTextPortrait}>⚙️</Text>
-      </Pressable>
-
-      <Pressable
-        onPress={onNewGame}
-        style={({ pressed }) => [
-          styles.actionBtnPortrait,
-          styles.newGameBtnPortrait,
-          { backgroundColor: felt.surface },
-          pressed && { opacity: 0.7 },
-        ]}
-        accessibilityLabel="Deal new game"
-        accessibilityRole="button"
-      >
-        <Text style={[styles.actionBtnTextPortrait, styles.newGameText]} numberOfLines={1}>
-          New Game
-        </Text>
-      </Pressable>
-    </>
-  );
-
-  const hasSubRowItems = Boolean(
-    (seed && (onOpenDailyChallenge || onOpenSeed)) ||
-      showModeBadge ||
-      (showDailyBtn && onOpenDailyChallenge) ||
-      onOpenRewards
-  );
-
   return (
     <View
       style={[
@@ -433,45 +317,75 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
         {
           paddingTop: safePaddingTop,
           backgroundColor: felt.background,
-          borderBottomColor: felt.border,
+          borderBottomColor: colors.overlay.borderWhiteLight,
         } as any,
       ]}
     >
-      {/* Top Header Row: Metrics + Primary Controls (or all controls on wide portrait) */}
+      <View style={styles.hudScrim} pointerEvents="none" />
+
+      {/* Compact Single-Row Top HUD Bar */}
       <View style={styles.headerRowPortrait}>
-        {/* Left: Metrics */}
-        <View style={styles.metricsGroupPortrait}>
+        {/* Left: Metrics separated by subtle vertical hairlines */}
+        <View style={[styles.metricsGroupPortrait, isNarrow && styles.metricsGroupNarrow]}>
           <View style={styles.metricPortrait}>
             <Text style={[styles.metricLabelPortrait, { color: felt.textMuted }]}>SCORE</Text>
-            <Text style={styles.metricValuePortrait}>{score}</Text>
+            <Text
+              style={[
+                styles.metricValuePortrait,
+                isNarrow && styles.metricValueNarrow,
+                { color: felt.accent },
+              ]}
+            >
+              {score}
+            </Text>
           </View>
+
+          <View style={styles.metricDivider} />
 
           <View style={styles.metricPortrait}>
             <Text style={[styles.metricLabelPortrait, { color: felt.textMuted }]}>MOVES</Text>
-            <Text style={styles.metricValuePortrait}>{moves}</Text>
+            <Text style={[styles.metricValuePortrait, isNarrow && styles.metricValueNarrow]}>
+              {moves}
+            </Text>
           </View>
+
+          <View style={styles.metricDivider} />
 
           <View style={styles.metricPortrait}>
             <Text style={[styles.metricLabelPortrait, { color: felt.textMuted }]}>TIME</Text>
-            <Text style={styles.metricValuePortrait}>{timeFormatted}</Text>
+            <Text style={[styles.metricValuePortrait, isNarrow && styles.metricValueNarrow]}>
+              {timeFormatted}
+            </Text>
           </View>
         </View>
 
-        {/* Right: Primary Actions (plus badges inline when portrait width >= 540px) */}
+        {/* Right: Borderless 44px Header Icon Actions */}
         <View style={styles.navGroupPortrait}>
-          {!isCompactPortrait && renderContextBadges(false)}
-          {!isCompactPortrait && renderRewardsBadge(false)}
-          {renderSystemButtons()}
+          <Pressable
+            onPress={onOpenStats}
+            style={({ pressed }) => [
+              styles.ghostIconBtn,
+              pressed && styles.ghostIconPressed,
+            ]}
+            accessibilityLabel="View statistics"
+            accessibilityRole="button"
+          >
+            <Icon name="bar_chart" size={22} color={colors.white} />
+          </Pressable>
+
+          <Pressable
+            onPress={handleOpenSettings}
+            style={({ pressed }) => [
+              styles.ghostIconBtn,
+              pressed && styles.ghostIconPressed,
+            ]}
+            accessibilityLabel="Open settings"
+            accessibilityRole="button"
+          >
+            <Icon name="settings" size={22} color={colors.white} />
+          </Pressable>
         </View>
       </View>
-
-      {/* Secondary Compact Row on Mobile Portrait (< 540px) to prevent horizontal button clipping */}
-      {isCompactPortrait && hasSubRowItems && (
-        <View style={styles.subRowPortrait}>
-          {renderContextBadges(true)}
-          {renderRewardsBadge(true)}
-        </View>
-      )}
     </View>
   );
 };
@@ -483,164 +397,80 @@ const styles = StyleSheet.create({
     zIndex: 100,
     backgroundColor: colors.felt.background,
     borderBottomWidth: 1,
-    borderBottomColor: colors.felt.border,
-    paddingHorizontal: spacing.sm,
+    borderBottomColor: colors.overlay.borderWhiteLight,
+    paddingHorizontal: spacing.xl,
     paddingBottom: spacing.sm,
     justifyContent: 'center',
   },
+  hudScrim: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: colors.overlay.hudScrim,
+  },
   headerRowPortrait: {
+    width: '100%',
+    maxWidth: 768,
+    alignSelf: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    minHeight: 34,
-    gap: spacing.xs,
-    flexWrap: 'wrap',
-  },
-  subRowPortrait: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    marginTop: spacing.xs,
-    gap: spacing.xs,
-  },
-  badgeInlineCompact: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    minHeight: 28,
-    maxWidth: undefined,
-    paddingVertical: 2,
-    paddingHorizontal: spacing.sm,
-  },
-  subRowBtnCompact: {
-    minHeight: 28,
-    paddingVertical: 3,
-  },
-  pointsBtnRightAligned: {
-    marginLeft: 'auto',
+    gap: spacing.md,
+    minHeight: spacing.touchTarget,
   },
   metricsGroupPortrait: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.xl,
+    flexShrink: 1,
+  },
+  metricsGroupNarrow: {
+    gap: spacing.md,
+  },
+  metricDivider: {
+    width: 1,
+    height: 30,
+    backgroundColor: colors.overlay.borderWhiteLight,
   },
   metricPortrait: {
-    alignItems: 'center',
-    minWidth: 38,
+    alignItems: 'flex-start',
   },
   metricLabelPortrait: {
+    fontFamily: fontFamily.caption,
     color: colors.felt.textMuted,
-    fontSize: fontSize.micro,
-    fontWeight: fontWeight.bold,
+    fontSize: fontSize.caption,
+    fontWeight: fontWeight.semibold,
     letterSpacing: letterSpacing.wide,
-    lineHeight: 11,
-    textAlign: 'center',
+    lineHeight: 13,
+    marginBottom: 2,
+    textTransform: 'uppercase',
   },
   metricValuePortrait: {
+    fontFamily: fontFamily.mono,
     color: colors.white,
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.heavy,
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.bold,
     fontVariant: ['tabular-nums'],
-    lineHeight: 18,
-    textAlign: 'center',
+    lineHeight: 22,
+  },
+  metricValueNarrow: {
+    fontSize: fontSize.md,
+    lineHeight: 20,
   },
   navGroupPortrait: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
+    flexShrink: 0,
   },
-  modeBadgePortrait: {
-    backgroundColor: colors.overlay.panelMedium,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
+  ghostIconBtn: {
+    minHeight: spacing.touchTarget,
+    minWidth: spacing.touchTarget,
     borderRadius: borderRadius.md,
+    backgroundColor: colors.transparent,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.overlay.borderWhiteMedium,
-    minHeight: 32,
   },
-  modeLabelPortrait: {
-    color: colors.felt.accent,
-    fontSize: fontSize.tiny,
-    fontWeight: fontWeight.bold,
-    lineHeight: 10,
-    textAlign: 'center',
-  },
-  modeValuePortrait: {
-    color: colors.white,
-    fontSize: fontSize.subtext,
-    fontWeight: fontWeight.bold,
-    lineHeight: 14,
-    textAlign: 'center',
-  },
-  seedBadgePortrait: {
-    backgroundColor: colors.overlay.panelMedium,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: borderRadius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.overlay.borderWhiteMedium,
-    minHeight: 32,
-    maxWidth: 86,
-  },
-  seedBadgeLabelPortrait: {
-    color: colors.felt.accent,
-    fontSize: fontSize.tiny,
-    fontWeight: fontWeight.bold,
-    lineHeight: 10,
-    textAlign: 'center',
-  },
-  seedBadgeValuePortrait: {
-    color: colors.white,
-    fontSize: fontSize.subtext,
-    fontWeight: fontWeight.bold,
-    lineHeight: 14,
-    textAlign: 'center',
-    fontFamily: 'monospace',
-  },
-  actionBtnPortrait: {
-    backgroundColor: colors.overlay.whiteFillSubtle,
-    paddingVertical: spacing.xs + 1,
-    paddingHorizontal: spacing.sm,
-    borderRadius: borderRadius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.overlay.borderWhiteMedium,
-    minHeight: 32,
-  },
-  actionBtnTextPortrait: {
-    color: colors.white,
-    fontSize: fontSize.subtext,
-    fontWeight: fontWeight.semibold,
-    lineHeight: 15,
-    textAlign: 'center',
-  },
-  settingsBtnPortrait: {
-    minWidth: 32,
-    paddingHorizontal: spacing.xs,
-  },
-  newGameBtnPortrait: {
-    backgroundColor: colors.felt.surface,
-    borderColor: colors.action.success,
-  },
-  pointsBtnPortrait: {
-    borderColor: colors.hint.sourceBorder,
-    backgroundColor: 'rgba(245, 158, 11, 0.15)',
-  },
-  pointsBtnTextPortrait: {
-    color: colors.white,
-    fontSize: fontSize.subtext,
-    fontWeight: fontWeight.bold,
-    lineHeight: 15,
-    textAlign: 'center',
-    fontVariant: ['tabular-nums'],
-  },
-  newGameText: {
-    fontWeight: fontWeight.bold,
+  ghostIconPressed: {
+    backgroundColor: colors.overlay.whiteFillLight,
   },
   headerLandscape: {
     flexDirection: 'row',
@@ -663,31 +493,37 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   compactMetricLabel: {
+    fontFamily: fontFamily.caption,
     color: colors.felt.textMuted,
     fontSize: fontSize.micro,
-    fontWeight: fontWeight.bold,
+    fontWeight: fontWeight.semibold,
     letterSpacing: letterSpacing.wide,
   },
   compactMetricValue: {
+    fontFamily: fontFamily.mono,
     color: colors.white,
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.heavy,
+    fontWeight: fontWeight.bold,
     fontVariant: ['tabular-nums'],
   },
   modeBadgeLandscape: {
-    backgroundColor: colors.overlay.panelMedium,
+    backgroundColor: colors.overlay.whiteFillMedium,
     paddingHorizontal: spacing.sm,
     paddingVertical: 2,
-    borderRadius: borderRadius.sm,
+    borderRadius: borderRadius.md,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: colors.overlay.borderWhiteMedium,
   },
   modeValueLandscape: {
+    fontFamily: fontFamily.label,
     color: colors.white,
     fontSize: fontSize.subtext,
     fontWeight: fontWeight.bold,
+  },
+  seedMono: {
+    fontFamily: fontFamily.mono,
   },
   actionsGroupLandscape: {
     flexDirection: 'row',
@@ -696,22 +532,34 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   actionBtnLandscape: {
-    backgroundColor: colors.overlay.whiteFillSubtle,
+    flexDirection: 'row',
+    backgroundColor: colors.overlay.whiteFillMedium,
     paddingVertical: spacing.xs - 1,
     paddingHorizontal: spacing.sm,
-    borderRadius: borderRadius.sm,
+    borderRadius: borderRadius.md,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: colors.overlay.borderWhiteMedium,
     minHeight: 28,
+    gap: 4,
   },
   actionBtnTextLandscape: {
+    fontFamily: fontFamily.label,
     color: colors.white,
     fontSize: fontSize.subtext,
-    fontWeight: fontWeight.semibold,
+    fontWeight: fontWeight.bold,
     lineHeight: 14,
     textAlign: 'center',
+  },
+  destructiveBtnLandscape: {
+    backgroundColor: colors.action.destructiveMuted,
+    borderColor: colors.action.destructiveMutedBorder,
+  },
+  dailyDotSmall: {
+    width: 6,
+    height: 6,
+    borderRadius: borderRadius.full,
   },
   settingsBtnLandscape: {
     paddingHorizontal: spacing.xs + 2,
@@ -719,19 +567,26 @@ const styles = StyleSheet.create({
   },
   newGameBtnLandscape: {
     backgroundColor: colors.felt.surface,
-    borderColor: colors.action.success,
+    borderColor: colors.action.successBorder,
   },
   pointsBtnLandscape: {
-    borderColor: colors.hint.sourceBorder,
-    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+    borderRadius: borderRadius.full,
+    paddingHorizontal: spacing.md,
   },
   pointsBtnTextLandscape: {
+    fontFamily: fontFamily.mono,
     color: colors.white,
     fontSize: fontSize.subtext,
     fontWeight: fontWeight.bold,
     lineHeight: 14,
     textAlign: 'center',
     fontVariant: ['tabular-nums'],
+  },
+  newGameText: {
+    fontWeight: fontWeight.bold,
+  },
+  btnPressed: {
+    opacity: 0.75,
   },
   btnDisabled: {
     opacity: 0.4,

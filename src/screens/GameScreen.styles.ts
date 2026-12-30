@@ -38,7 +38,7 @@ export const styles = StyleSheet.create({
   },
   boardContent: {
     alignItems: 'center',
-    paddingVertical: spacing.xl,
+    paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
     flexGrow: 1,
   },

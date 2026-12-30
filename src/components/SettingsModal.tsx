@@ -42,6 +42,7 @@ export interface SettingsModalProps {
   onPlayDailyChallenge?: () => void;
   onOpenDailyModal?: () => void;
   onOpenRewardsModal?: () => void;
+  onNewGame?: () => void;
   onExportSave?: () => void;
   onImportSave?: () => void;
 }
@@ -63,6 +64,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onPlayDailyChallenge,
   onOpenDailyModal,
   onOpenRewardsModal,
+  onNewGame,
   onExportSave,
   onImportSave,
 }) => {
@@ -103,6 +105,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             contentContainerStyle={styles.content}
             showsVerticalScrollIndicator={false}
           >
+            {onNewGame && (
+              <>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => {
+                    onClose();
+                    onNewGame();
+                  }}
+                  style={styles.newGameBtn}
+                  accessibilityLabel="Deal new game"
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.newGameBtnText}>New Game</Text>
+                </TouchableOpacity>
+                <View style={styles.divider} />
+              </>
+            )}
+
             {/* 1. Draw Mode */}
             <View style={styles.settingBlock}>
               <View style={styles.settingHeader}>
@@ -548,6 +568,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   doneText: {
+    color: colors.white,
+    fontSize: fontSize.base,
+    fontWeight: fontWeight.bold,
+  },
+  newGameBtn: {
+    backgroundColor: colors.felt.surface,
+    borderWidth: 1,
+    borderColor: colors.action.successBorder,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    borderRadius: borderRadius.lg,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  newGameBtnText: {
     color: colors.white,
     fontSize: fontSize.base,
     fontWeight: fontWeight.bold,

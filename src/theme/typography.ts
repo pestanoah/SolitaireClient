@@ -1,3 +1,32 @@
+import { Platform } from 'react-native';
+
+const displayFont = Platform.select<string | undefined>({
+  web: '"Alata", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+  default: undefined,
+});
+
+const bodyFont = Platform.select<string | undefined>({
+  web: '"Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+  default: undefined,
+});
+
+const monoFont = Platform.select<string | undefined>({
+  web: '"Spline Sans Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
+  ios: 'Menlo',
+  android: 'monospace',
+  default: 'monospace',
+});
+
+export const fontFamily = {
+  display: displayFont,
+  title: displayFont,
+  heading: displayFont,
+  body: bodyFont,
+  label: bodyFont,
+  caption: bodyFont,
+  mono: monoFont,
+} as const;
+
 export const fontSize = {
   tiny: 8,
   micro: 9,
