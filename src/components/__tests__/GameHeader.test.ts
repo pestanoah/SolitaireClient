@@ -172,7 +172,7 @@ describe('GameHeader Component', () => {
   });
 
   describe('Safe Area Inset and Layout Styling', () => {
-    it('applies top safe area padding in portrait mode with topInset', () => {
+    it('applies compact top safe area padding in portrait mode with topInset', () => {
       const tree = renderHeader({
         ...baseProps,
         isLandscape: false,
@@ -183,7 +183,7 @@ describe('GameHeader Component', () => {
       expect(style).toBeDefined();
       expect(style.backgroundColor).toBeDefined();
       expect(style.borderBottomWidth).toBe(1);
-      expect(style.paddingTop).toBe('calc(env(safe-area-inset-top, 47px) + 48px)');
+      expect(style.paddingTop).toBe('calc(env(safe-area-inset-top, 47px) + 6px)');
     });
 
     it('applies compact top padding in portrait mode when topInset is zero or absent', () => {

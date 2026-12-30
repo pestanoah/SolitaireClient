@@ -58,7 +58,7 @@ export const TableMetaStrip: React.FC<TableMetaStripProps> = ({
             {isDateSeed(seed) && (
               <View style={[styles.accentDot, { backgroundColor: felt.accent }]} />
             )}
-            <Text style={[styles.seedText, { color: felt.textMuted }]} numberOfLines={1}>
+            <Text style={[styles.seedText, { color: felt.textMuted }]}>
               {`#${seed.length > 10 ? `${seed.slice(0, 9)}…` : seed}`}
             </Text>
           </Pressable>
@@ -128,6 +128,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     paddingVertical: spacing.xs,
     minHeight: 30,
+    flexShrink: 0,
   },
   separatorDot: {
     fontFamily: fontFamily.body,
