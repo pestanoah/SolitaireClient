@@ -7,7 +7,8 @@ import { WinModal } from '../WinModal';
 import { SeedModal } from '../SeedModal';
 import { DailyChallengeModal } from '../DailyChallengeModal';
 import { RewardsModal } from '../RewardsModal';
-import { modalStyles, MODAL_BOTTOM_BLEED, spacing } from '../../theme';
+import { colors, modalStyles, MODAL_BOTTOM_BLEED, spacing } from '../../theme';
+import { Icon } from '../Icon';
 import { getDailyChallengeSeed } from '../../engine/deck';
 import { awardPoints, DEFAULT_REWARDS_STATE, redeemReward } from '../../engine/rewards';
 
@@ -34,6 +35,25 @@ function findTextContaining(element: any, match: string): any {
     if (found) return found;
   }
   return null;
+}
+
+function findIconByName(element: any, name: string): any {
+  if (!element || typeof element !== 'object') return null;
+  if (element.type === Icon && element.props?.name === name) return element;
+  const children = React.Children.toArray(element.props?.children);
+  for (const child of children) {
+    const found = findIconByName(child, name);
+    if (found) return found;
+  }
+  return null;
+}
+
+function flattenStyle(style: any): Record<string, any> {
+  if (!style) return {};
+  if (Array.isArray(style)) {
+    return Object.assign({}, ...style.map(flattenStyle));
+  }
+  return typeof style === 'object' ? style : {};
 }
 
 describe('Modal Backdrop Dismissal', () => {
@@ -386,6 +406,223 @@ describe('Modal Backdrop Dismissal', () => {
       expect(onImportSave).toHaveBeenCalledTimes(1);
 
       expect(findTextContaining(element, 'Exported solitaire-save-2026-12-29.json')).not.toBeNull();
+      expect(findTextContaining(exportBtn, 'Export')).not.toBeNull();
+      expect(findTextContaining(importBtn, 'Import')).not.toBeNull();
+      expect(findIconByName(exportBtn, 'download')).not.toBeNull();
+      expect(findIconByName(importBtn, 'upload')).not.toBeNull();
+      expect(flattenStyle(exportBtn.props.style)).toMatchObject({
+        flex: 1,
+        backgroundColor: colors.slate[900],
+        borderColor: colors.slate[700],
+      });
+      expect(flattenStyle(importBtn.props.style)).toMatchObject({
+        flex: 1,
+        backgroundColor: colors.slate[900],
+        borderColor: colors.slate[700],
+      });
+    });
+
+    test('renders New Game as a calm secondary button with refresh icon and keeps Done as primary blue CTA', () => {
+      const onClose = jest.fn();
+      const onNewGame = jest.fn();
+      const element: any = SettingsModal({
+        visible: true,
+        settings: {
+          drawCount: 1,
+          autoMoveOnTap: true,
+          soundEnabled: true,
+          rightHanded: false,
+        },
+        onClose,
+        onNewGame,
+        onChangeDrawCount: jest.fn(),
+        onToggleSound: jest.fn(),
+        onToggleAutoMove: jest.fn(),
+        onToggleRightHanded: jest.fn(),
+      });
+
+      const newGameBtn = findByAccessibilityLabel(element, 'Deal new game');
+      expect(newGameBtn).not.toBeNull();
+      expect(findIconByName(newGameBtn, 'refresh')).not.toBeNull();
+      expect(findTextContaining(newGameBtn, 'New Game')).not.toBeNull();
+
+      const newGameStyle = flattenStyle(newGameBtn.props.style);
+      expect(newGameStyle.backgroundColor).toBe('rgba(255, 255, 255, 0.08)');
+      expect(newGameStyle.backgroundColor).not.toBe(colors.felt.surface);
+      expect(newGameStyle.borderColor).toBe(colors.overlay.borderWhiteLight);
+
+      const doneBtn = findByAccessibilityLabel(element, 'Done');
+      expect(doneBtn).not.toBeNull();
+      expect(flattenStyle(doneBtn.props.style).backgroundColor).toBe(colors.action.primary);
+
+      newGameBtn.props.onPress();
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(onNewGame).toHaveBeenCalledTimes(1);
+    });
+
+    test('renders Draw 1 and Draw 3 without Turn 1/Turn 3 sublabels and highlights only active draw count', () => {
+      const element: any = SettingsModal({
+        visible: true,
+        settings: {
+          drawCount: 3,
+          autoMoveOnTap: true,
+          soundEnabled: true,
+          rightHanded: false,
+        },
+        onClose: jest.fn(),
+        onChangeDrawCount: jest.fn(),
+        onToggleSound: jest.fn(),
+        onToggleAutoMove: jest.fn(),
+        onToggleRightHanded: jest.fn(),
+      });
+
+      const draw1Btn = findByAccessibilityLabel(element, 'Draw 1 card');
+      const draw3Btn = findByAccessibilityLabel(element, 'Draw 3 cards');
+      expect(draw1Btn).not.toBeNull();
+      expect(draw3Btn).not.toBeNull();
+      expect(findTextContaining(draw1Btn, 'Draw 1')).not.toBeNull();
+      expect(findTextContaining(draw3Btn, 'Draw 3')).not.toBeNull();
+      expect(findTextContaining(element, 'Turn 1')).toBeNull();
+      expect(findTextContaining(element, 'Turn 3')).toBeNull();
+
+      expect(flattenStyle(draw1Btn.props.style)).toMatchObject({
+        flex: 1,
+        backgroundColor: colors.slate[900],
+        borderColor: colors.slate[700],
+      });
+      expect(flattenStyle(draw3Btn.props.style)).toMatchObject({
+        flex: 1,
+        backgroundColor: 'rgba(52, 211, 153, 0.16)',
+        borderColor: colors.felt.accent,
+      });
+    });
+
+    test('unifies Daily, Calendar, and Seed into equal dark columns and highlights Daily only when active', () => {
+      const baseProps = {
+        visible: true,
+        settings: {
+          drawCount: 1 as const,
+          autoMoveOnTap: true,
+          soundEnabled: true,
+          rightHanded: false,
+        },
+        onClose: jest.fn(),
+        onChangeDrawCount: jest.fn(),
+        onToggleSound: jest.fn(),
+        onToggleAutoMove: jest.fn(),
+        onToggleRightHanded: jest.fn(),
+        onPlayDailyChallenge: jest.fn(),
+        onOpenDailyModal: jest.fn(),
+        onOpenSeedModal: jest.fn(),
+      };
+
+      const dailyElement: any = SettingsModal({
+        ...baseProps,
+        currentSeed: getDailyChallengeSeed(),
+      });
+
+      const dailyBtn = findByAccessibilityLabel(dailyElement, "Play today's daily challenge");
+      const calBtn = findByAccessibilityLabel(
+        dailyElement,
+        'View daily challenges calendar and history'
+      );
+      const seedBtn = findByAccessibilityLabel(dailyElement, 'Manage seed and challenge');
+
+      expect(findTextContaining(dailyBtn, 'Daily')).not.toBeNull();
+      expect(findTextContaining(dailyBtn, 'Daily Challenge')).toBeNull();
+      expect(findTextContaining(calBtn, 'Calendar')).not.toBeNull();
+      expect(findTextContaining(seedBtn, 'Seed')).not.toBeNull();
+      expect(findTextContaining(seedBtn, 'Custom Seed')).toBeNull();
+
+      expect(flattenStyle(dailyBtn.props.style)).toMatchObject({
+        flex: 1,
+        backgroundColor: 'rgba(52, 211, 153, 0.16)',
+        borderColor: colors.felt.accent,
+      });
+      expect(flattenStyle(calBtn.props.style)).toMatchObject({
+        flex: 1,
+        backgroundColor: colors.slate[900],
+        borderColor: colors.slate[700],
+      });
+      expect(flattenStyle(seedBtn.props.style)).toMatchObject({
+        flex: 1,
+        backgroundColor: colors.slate[900],
+        borderColor: colors.slate[700],
+      });
+
+      const regularElement: any = SettingsModal({
+        ...baseProps,
+        currentSeed: 'abc12345',
+      });
+      const inactiveDailyBtn = findByAccessibilityLabel(
+        regularElement,
+        "Play today's daily challenge"
+      );
+      expect(flattenStyle(inactiveDailyBtn.props.style)).toMatchObject({
+        flex: 1,
+        backgroundColor: colors.slate[900],
+        borderColor: colors.slate[700],
+      });
+    });
+
+    test('renders Themes & Rewards Shop with vector palette icon and coin points pill without emoji', () => {
+      const onClose = jest.fn();
+      const onOpenRewardsModal = jest.fn();
+      const element: any = SettingsModal({
+        visible: true,
+        settings: {
+          drawCount: 1,
+          autoMoveOnTap: true,
+          soundEnabled: true,
+          rightHanded: false,
+        },
+        points: 3650,
+        onClose,
+        onOpenRewardsModal,
+        onChangeDrawCount: jest.fn(),
+        onToggleSound: jest.fn(),
+        onToggleAutoMove: jest.fn(),
+        onToggleRightHanded: jest.fn(),
+      });
+
+      const rewardsBtn = findByAccessibilityLabel(element, 'Open themes and rewards shop');
+      expect(rewardsBtn).not.toBeNull();
+      expect(findIconByName(rewardsBtn, 'palette')).not.toBeNull();
+      expect(findIconByName(rewardsBtn, 'toll')).not.toBeNull();
+      expect(findTextContaining(rewardsBtn, 'Themes & Rewards Shop')).not.toBeNull();
+      expect(findTextContaining(rewardsBtn, '🪙')).toBeNull();
+
+      // Numeric points child rendered cleanly inside pill
+      const jsonTree = JSON.stringify(rewardsBtn);
+      expect(jsonTree).toContain('3650');
+
+      rewardsBtn.props.onPress();
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(onOpenRewardsModal).toHaveBeenCalledTimes(1);
+    });
+
+    test('preserves all four toggle rows with accessibility labels', () => {
+      const element: any = SettingsModal({
+        visible: true,
+        settings: {
+          drawCount: 1,
+          autoMoveOnTap: true,
+          soundEnabled: true,
+          rightHanded: false,
+          winningDealsOnly: true,
+        },
+        onClose: jest.fn(),
+        onChangeDrawCount: jest.fn(),
+        onToggleSound: jest.fn(),
+        onToggleAutoMove: jest.fn(),
+        onToggleRightHanded: jest.fn(),
+        onToggleWinningDeals: jest.fn(),
+      });
+
+      expect(findByAccessibilityLabel(element, 'Toggle sound effects')).not.toBeNull();
+      expect(findByAccessibilityLabel(element, 'Toggle tap to move')).not.toBeNull();
+      expect(findByAccessibilityLabel(element, 'Toggle right-handed mode')).not.toBeNull();
+      expect(findByAccessibilityLabel(element, 'Toggle winnable deals only')).not.toBeNull();
     });
   });
 
