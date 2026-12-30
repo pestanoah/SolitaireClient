@@ -14,11 +14,13 @@ import { UserSettings } from '../engine/types';
 import {
   borderRadius,
   colors,
+  fontFamily,
   fontSize,
   fontWeight,
   modalStyles,
   spacing,
 } from '../theme';
+import { Icon } from './Icon';
 
 export interface SaveStatusFeedback {
   type: 'success' | 'error';
@@ -69,6 +71,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onImportSave,
 }) => {
   const isSoundOn = settings.soundEnabled !== false;
+  const isDailyActive = isDailyChallenge(currentSeed);
 
   return (
     <Modal
@@ -95,7 +98,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               accessibilityLabel="Close settings"
               accessibilityRole="button"
             >
-              <Text style={styles.closeIcon}>✕</Text>
+              <Icon name="close" size={16} color={colors.slate[400]} />
             </TouchableOpacity>
           </View>
 
@@ -117,6 +120,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   accessibilityLabel="Deal new game"
                   accessibilityRole="button"
                 >
+                  <Icon name="refresh" size={16} color={colors.white} />
                   <Text style={styles.newGameBtnText}>New Game</Text>
                 </TouchableOpacity>
                 <View style={styles.divider} />
@@ -142,6 +146,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   ]}
                   accessibilityLabel="Draw 1 card"
                   accessibilityRole="button"
+                  accessibilityState={{ selected: settings.drawCount === 1 }}
                 >
                   <Text
                     style={[
@@ -150,14 +155,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     ]}
                   >
                     Draw 1
-                  </Text>
-                  <Text
-                    style={[
-                      styles.segmentSubtitle,
-                      settings.drawCount === 1 && styles.segmentSubtitleActive,
-                    ]}
-                  >
-                    Turn 1
                   </Text>
                 </TouchableOpacity>
 
@@ -170,6 +167,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   ]}
                   accessibilityLabel="Draw 3 cards"
                   accessibilityRole="button"
+                  accessibilityState={{ selected: settings.drawCount === 3 }}
                 >
                   <Text
                     style={[
@@ -178,14 +176,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     ]}
                   >
                     Draw 3
-                  </Text>
-                  <Text
-                    style={[
-                      styles.segmentSubtitle,
-                      settings.drawCount === 3 && styles.segmentSubtitleActive,
-                    ]}
-                  >
-                    Turn 3
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -283,7 +273,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               />
             </View>
 
-            {(onOpenSeedModal || onOpenDailyModal) && (
+            {(onPlayDailyChallenge || onOpenSeedModal || onOpenDailyModal) && (
               <>
                 <View style={styles.divider} />
                 <View style={styles.settingBlock}>
@@ -293,7 +283,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       {dailyStreak !== undefined && dailyStreak > 0
                         ? `${dailyStreak} day streak! `
                         : ''}
-                      {isDailyChallenge(currentSeed)
+                      {isDailyActive
                         ? `Playing Daily Challenge: #${currentSeed}`
                         : currentSeed
                         ? `Active deck seed: #${currentSeed}`
@@ -308,11 +298,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           onClose();
                           onPlayDailyChallenge();
                         }}
-                        style={styles.dailyChallengeBtn}
+                        style={[
+                          styles.seedActionBtn,
+                          isDailyActive && styles.seedActionBtnActive,
+                        ]}
                         accessibilityLabel="Play today's daily challenge"
                         accessibilityRole="button"
+                        accessibilityState={{ selected: isDailyActive }}
                       >
-                        <Text style={styles.dailyChallengeBtnText}>Daily Challenge</Text>
+                        <Text
+                          style={[
+                            styles.seedActionBtnText,
+                            isDailyActive && styles.seedActionBtnTextActive,
+                          ]}
+                          numberOfLines={1}
+                        >
+                          Daily
+                        </Text>
                       </TouchableOpacity>
                     )}
 
@@ -323,11 +325,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           onClose();
                           onOpenDailyModal();
                         }}
-                        style={styles.calendarModalBtn}
+                        style={styles.seedActionBtn}
                         accessibilityLabel="View daily challenges calendar and history"
                         accessibilityRole="button"
                       >
-                        <Text style={styles.calendarModalBtnText}>Calendar</Text>
+                        <Text style={styles.seedActionBtnText} numberOfLines={1}>
+                          Calendar
+                        </Text>
                       </TouchableOpacity>
                     )}
 
@@ -338,11 +342,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           onClose();
                           onOpenSeedModal();
                         }}
-                        style={[styles.seedModalBtn, onPlayDailyChallenge ? { flex: 1 } : null]}
+                        style={styles.seedActionBtn}
                         accessibilityLabel="Manage seed and challenge"
                         accessibilityRole="button"
                       >
-                        <Text style={styles.seedModalBtnText}>Custom Seed</Text>
+                        <Text style={styles.seedActionBtnText} numberOfLines={1}>
+                          Seed
+                        </Text>
                       </TouchableOpacity>
                     )}
                   </View>
@@ -363,11 +369,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   accessibilityLabel="Open themes and rewards shop"
                   accessibilityRole="button"
                 >
-                  <Text style={styles.rewardsBtnText}>
-                    {points !== undefined
-                      ? `Themes & Rewards Shop (🪙 ${points})`
-                      : 'Themes & Rewards Shop'}
-                  </Text>
+                  <View style={styles.rewardsLeft}>
+                    <Icon name="palette" size={18} color={colors.hint.sourceBorder} />
+                    <Text style={styles.rewardsBtnText} numberOfLines={1}>
+                      Themes & Rewards Shop
+                    </Text>
+                  </View>
+                  {points !== undefined && (
+                    <View style={styles.rewardsPointsPill}>
+                      <Icon name="toll" size={14} color={colors.hint.sourceBorder} />
+                      <Text style={styles.rewardsPointsText} numberOfLines={1}>
+                        {points}
+                      </Text>
+                    </View>
+                  )}
                 </TouchableOpacity>
               </>
             )}
@@ -387,11 +402,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <TouchableOpacity
                         activeOpacity={0.8}
                         onPress={onExportSave}
-                        style={styles.exportBtn}
+                        style={styles.saveActionBtn}
                         accessibilityLabel="Export save data"
                         accessibilityRole="button"
                       >
-                        <Text style={styles.exportBtnText}>Export Save</Text>
+                        <Icon name="download" size={16} color={colors.white} />
+                        <Text style={styles.saveActionBtnText} numberOfLines={1}>
+                          Export
+                        </Text>
                       </TouchableOpacity>
                     )}
 
@@ -399,11 +417,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <TouchableOpacity
                         activeOpacity={0.8}
                         onPress={onImportSave}
-                        style={styles.importBtn}
+                        style={styles.saveActionBtn}
                         accessibilityLabel="Import save data"
                         accessibilityRole="button"
                       >
-                        <Text style={styles.importBtnText}>Import Save</Text>
+                        <Icon name="upload" size={16} color={colors.white} />
+                        <Text style={styles.saveActionBtnText} numberOfLines={1}>
+                          Import
+                        </Text>
                       </TouchableOpacity>
                     )}
                   </View>
@@ -478,18 +499,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  closeIcon: {
-    color: colors.slate[400],
-    fontSize: fontSize.base,
-    fontWeight: fontWeight.bold,
-  },
   scrollContent: {
     width: '100%',
-    marginBottom: spacing.lg,
+    marginBottom: spacing.xxl,
   },
   content: {
     width: '100%',
-    paddingBottom: spacing.xs,
+    paddingBottom: spacing.xl,
   },
   settingBlock: {
     width: '100%',
@@ -514,35 +530,29 @@ const styles = StyleSheet.create({
   },
   segmentBtn: {
     flex: 1,
-    backgroundColor: colors.slate[800],
+    minHeight: spacing.touchTarget,
+    backgroundColor: colors.slate[900],
     borderRadius: borderRadius.xl,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.lg,
     paddingHorizontal: spacing.sm,
     alignItems: 'center',
+    justifyContent: 'center',
     borderWidth: 1.5,
     borderColor: colors.slate[700],
   },
   segmentBtnActive: {
-    backgroundColor: colors.felt.surface,
-    borderColor: colors.action.successBorder,
+    backgroundColor: 'rgba(52, 211, 153, 0.16)',
+    borderColor: colors.felt.accent,
   },
   segmentTitle: {
-    color: colors.slate[300],
+    color: colors.white,
     fontSize: fontSize.base,
     fontWeight: fontWeight.bold,
+    textAlign: 'center',
   },
   segmentTitleActive: {
     color: colors.white,
     fontWeight: fontWeight.heavy,
-  },
-  segmentSubtitle: {
-    color: colors.slate[400],
-    fontSize: fontSize.subtext,
-    fontWeight: fontWeight.medium,
-    marginTop: 2,
-  },
-  segmentSubtitleActive: {
-    color: colors.felt.textMuted,
   },
   settingRow: {
     flexDirection: 'row',
@@ -562,10 +572,12 @@ const styles = StyleSheet.create({
   },
   doneBtn: {
     backgroundColor: colors.action.primary,
+    minHeight: spacing.touchTarget,
     paddingVertical: spacing.lg,
     borderRadius: borderRadius.lg,
     width: '100%',
     alignItems: 'center',
+    justifyContent: 'center',
   },
   doneText: {
     color: colors.white,
@@ -573,33 +585,21 @@ const styles = StyleSheet.create({
     fontWeight: fontWeight.bold,
   },
   newGameBtn: {
-    backgroundColor: colors.felt.surface,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderWidth: 1,
-    borderColor: colors.action.successBorder,
-    paddingVertical: spacing.md,
+    borderColor: colors.overlay.borderWhiteLight,
+    minHeight: spacing.touchTarget,
+    paddingVertical: spacing.lg,
     paddingHorizontal: spacing.md,
     borderRadius: borderRadius.lg,
     width: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   newGameBtnText: {
     color: colors.white,
-    fontSize: fontSize.base,
-    fontWeight: fontWeight.bold,
-  },
-  seedModalBtn: {
-    backgroundColor: colors.slate[800],
-    borderWidth: 1,
-    borderColor: colors.felt.surface,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    borderRadius: borderRadius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  seedModalBtnText: {
-    color: colors.felt.accent,
     fontSize: fontSize.base,
     fontWeight: fontWeight.bold,
   },
@@ -608,87 +608,102 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     width: '100%',
   },
-  dailyChallengeBtn: {
+  seedActionBtn: {
     flex: 1,
-    backgroundColor: colors.felt.surface,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
+    minHeight: spacing.touchTarget,
+    backgroundColor: colors.slate[900],
+    borderWidth: 1.5,
+    borderColor: colors.slate[700],
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.xs,
     borderRadius: borderRadius.lg,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dailyChallengeBtnText: {
+  seedActionBtnActive: {
+    backgroundColor: 'rgba(52, 211, 153, 0.16)',
+    borderColor: colors.felt.accent,
+  },
+  seedActionBtnText: {
     color: colors.white,
-    fontSize: fontSize.base,
+    fontSize: fontSize.body,
     fontWeight: fontWeight.bold,
+    textAlign: 'center',
   },
-  calendarModalBtn: {
-    backgroundColor: colors.slate[800],
-    borderWidth: 1,
-    borderColor: colors.action.info,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    borderRadius: borderRadius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  calendarModalBtnText: {
-    color: colors.action.info,
-    fontSize: fontSize.base,
-    fontWeight: fontWeight.bold,
+  seedActionBtnTextActive: {
+    color: colors.white,
+    fontWeight: fontWeight.heavy,
   },
   rewardsBtn: {
-    backgroundColor: colors.slate[800],
-    borderWidth: 1,
-    borderColor: colors.hint.sourceBorder,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    borderRadius: borderRadius.lg,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    backgroundColor: colors.slate[900],
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.4)',
+    minHeight: spacing.touchTarget,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xl,
+    borderRadius: borderRadius.lg,
     width: '100%',
   },
+  rewardsLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    flex: 1,
+    minWidth: 0,
+  },
   rewardsBtnText: {
-    color: colors.hint.sourceBorder,
-    fontSize: fontSize.base,
+    color: colors.white,
+    fontSize: fontSize.body,
     fontWeight: fontWeight.bold,
+    flexShrink: 1,
+  },
+  rewardsPointsPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    backgroundColor: colors.overlay.panelDark,
+    borderWidth: 1,
+    borderColor: colors.slate[700],
+    borderRadius: borderRadius.full,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    flexShrink: 0,
+  },
+  rewardsPointsText: {
+    fontFamily: fontFamily.mono,
+    color: colors.white,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.bold,
+    fontVariant: ['tabular-nums'],
   },
   saveButtonsRow: {
     flexDirection: 'row',
     gap: spacing.sm,
     width: '100%',
   },
-  exportBtn: {
+  saveActionBtn: {
     flex: 1,
-    backgroundColor: colors.slate[800],
+    flexDirection: 'row',
+    gap: spacing.sm,
+    minHeight: spacing.touchTarget,
+    backgroundColor: colors.slate[900],
     borderWidth: 1,
-    borderColor: colors.action.successBorder,
-    paddingVertical: spacing.md,
+    borderColor: colors.slate[700],
+    paddingVertical: spacing.lg,
     paddingHorizontal: spacing.md,
     borderRadius: borderRadius.lg,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  exportBtnText: {
-    color: colors.felt.accent,
-    fontSize: fontSize.base,
+  saveActionBtnText: {
+    color: colors.white,
+    fontSize: fontSize.body,
     fontWeight: fontWeight.bold,
-  },
-  importBtn: {
-    flex: 1,
-    backgroundColor: colors.slate[800],
-    borderWidth: 1,
-    borderColor: colors.action.info,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    borderRadius: borderRadius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  importBtnText: {
-    color: colors.action.info,
-    fontSize: fontSize.base,
-    fontWeight: fontWeight.bold,
+    textAlign: 'center',
   },
   saveStatusBox: {
     marginTop: spacing.sm,
