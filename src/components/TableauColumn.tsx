@@ -138,6 +138,9 @@ export const TableauColumn: React.FC<TableauColumnProps> = React.memo(({
           const isHidden = hiddenCardIds.includes(card.id);
           const isHintSource = hintSourceCardIds.includes(card.id);
           const isHintTarget = isHintTargetColumn && idx === cards.length - 1;
+          const hasVisibleCardAbove = cards
+            .slice(idx + 1)
+            .some((above) => !hiddenCardIds.includes(above.id));
           const topPosition = offsets[idx];
 
           return (
@@ -169,7 +172,7 @@ export const TableauColumn: React.FC<TableauColumnProps> = React.memo(({
                     isSelected={isSelected}
                     isHintSource={isHintSource}
                     isHintTarget={isHintTarget}
-                    compactHeader={idx < cards.length - 1}
+                    compactHeader={hasVisibleCardAbove}
                   />
                 </DraggableCard>
               ) : (
